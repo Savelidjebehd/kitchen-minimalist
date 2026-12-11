@@ -1,0 +1,1 @@
+{"name":"kitchen-minimalist","version":"1.0.0","private":true,"scripts":{"build":"node build.cjs","test":"node tools/check.js"},"dependencies":{"three":"0.128.0"}}
