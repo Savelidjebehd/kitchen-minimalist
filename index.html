@@ -97,6 +97,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
+<script src="/vendor/GLTFLoader.js"></script>
 </head>
 <body>
 
@@ -318,6 +319,7 @@ function build(){
  spec.parts.forEach(p=>{const b=p.b,geo=['front','upper','top','steel','glass','blk','hobg'].includes(p.m)?roundedBox(b[3]-b[0],b[4]-b[1],b[5]-b[2],p.m==='top'?.003:.0018):new THREE.BoxGeometry(b[3]-b[0],b[4]-b[1],b[5]-b[2]);uv(geo,b,p.g,p.m==='top'||p.m==='splash'?1.6:.8);
   const m=new THREE.Mesh(geo,p.up&&p.m==='carc'&&p.e===undefined&&((b[3]-b[0])<.025||(b[5]-b[2])<.025)?MT.upperSide:MT[p.m]);m.castShadow=m.receiveShadow=true;const c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
   if(p.e!==undefined){const e=spec.els[p.e];m.position.set(c[0]-e.o[0],c[1],c[2]-e.o[1]);e.g.add(m);m.userData.el=e}else{m.position.set(c[0],c[1],c[2]);kit.add(m)}
+  if(p.e===undefined&&b[1]>=1.472-0.00001&&b[4]<=1.848+0.00001&&b[2]>=1.818-0.00001&&b[5]<=2.382+0.00001&&['app','steel','glass','dark','disp'].includes(p.m))m.userData.oldMicrowave=true;
   if(p.up)ups.push(m)});
  // Additional appliance details: oven control knobs, dark inner glass and hood filter.
  const trim=mat('#17191b',.25,.5), chrome=MT.steel;
@@ -337,6 +339,22 @@ function toggle(e){
  e.open=e.open?0:1}
 function frame(){spec&&spec.els.forEach(e=>{const d=e.open-e.t;if(Math.abs(d)<.002)e.t=e.open;else e.t+=d*.16;
  if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t})}
+function loadAppliances(){
+ if(!THREE.GLTFLoader)return;
+ const loader=new THREE.GLTFLoader();
+ function place(url,width,height,depth,x,y,z,rotation,onSuccess){
+ loader.load(url,gltf=>{
+ const model=gltf.scene;model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ if(!size.x||!size.y||!size.z)return;
+ const s=Math.min(width/size.x,height/size.y,depth/size.z);
+ const pivot=new THREE.Group();model.scale.multiplyScalar(s);model.position.sub(center.multiplyScalar(s));pivot.add(model);
+ pivot.rotation.y=rotation;pivot.position.set(x,y+size.y*s/2,z);pivot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});kit.add(pivot);if(onSuccess)onSuccess();
+ },undefined,e=>console.warn('Optional appliance unavailable:',url));
+ }
+ place('/assets/black-microwave-oven.glb',.564,.376,.49,.37,1.472,2.10,Math.PI/2,()=>{kit.traverse(o=>{if(o.userData.oldMicrowave)o.visible=false})});
+ place('/assets/drip-coffee-maker.glb',.25,.35,.29,.99,.901,.25,0);
+}
 function init3d(){
  const canvas=$('#scene');scene=new THREE.Scene();scene.background=new THREE.Color('#f4f2ee');scene.fog=null;
  camera=new THREE.PerspectiveCamera(34,1,.1,100);
@@ -363,6 +381,7 @@ function init3d(){
 
  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
  build();
+ loadAppliances();
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='url('+wood(b.dataset.color).image.toDataURL()+')';b.style.backgroundSize='cover'});
  camera.position.set(5.08,2.9,5.28);resize();
  controls.update();
