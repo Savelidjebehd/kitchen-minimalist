@@ -9,3 +9,6 @@ fs.copyFileSync('node_modules/three/LICENSE','dist/vendor/LICENSE');
 fs.mkdirSync('dist/assets',{recursive:true});
 fs.copyFileSync('assets/white-marble.webp','dist/assets/white-marble.webp');
 fs.copyFileSync('assets/black-marble.webp','dist/assets/black-marble.webp');
+
+fs.copyFileSync('node_modules/three/examples/js/loaders/GLTFLoader.js','dist/vendor/GLTFLoader.js');
+for (const name of ['black-microwave-oven.glb','drip-coffee-maker.glb']) {const src='assets/'+name;if(fs.existsSync(src))fs.copyFileSync(src,'dist/assets/'+name);}
