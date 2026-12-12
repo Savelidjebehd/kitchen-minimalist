@@ -123,6 +123,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 @keyframes gesture-tap{0%{opacity:0;transform:translate(-50%,-25%) scale(1.05)}15%,40%,65%{opacity:1;transform:translate(-50%,-50%) scale(.88)}27%,53%,78%{opacity:1;transform:translate(-50%,-40%) scale(1)}100%{opacity:0;transform:translate(-50%,-40%) scale(1)}}
 .selected-params{font-size:12px;line-height:1.55;margin:10px 0 14px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px}.selected-params dt{color:#74766f}.selected-params dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}.success-box{text-align:center;border-radius:26px;padding:32px 26px}.success-icon{width:96px;height:96px;display:block;margin:0 auto 20px;animation:success-in .35s ease-out both}.success-box h3{font-size:24px;line-height:1.2;letter-spacing:-.04em}.success-box .demo-disclaimer{font-size:12px;line-height:1.55;color:#74766f;margin:14px auto 4px;max-width:285px}.success-box .primary{margin-top:22px}@keyframes success-in{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){.success-icon{animation:none}}
 .modal-box[hidden]{display:none!important}.application-box{border-radius:26px;padding:26px}.application-box label{display:block;font-size:12px;font-weight:600;margin-top:12px}.application-box input{font-size:16px;min-height:44px}.application-box .secondary{width:100%;margin-top:8px}.application-box .demo-disclaimer{font-size:11px;color:#74766f}.application-box .primary{margin-top:8px}.modal{overflow:auto}.modal-box{max-height:calc(100dvh - 36px);overflow:auto}
+.gesture-caption{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(240px,72vw);padding:9px 13px;border-radius:12px;background:rgba(25,27,24,.94);color:#fff;font-size:12px;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 4px 14px #0002;white-space:normal}.gesture-guide.tap .gesture-caption{max-width:min(220px,70vw)}@media(max-width:760px){.gesture-caption{font-size:11px;padding:8px 11px}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
@@ -142,6 +143,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
           <circle class="touch-ring" cx="39" cy="39" r="29"/>
           <path class="hand-fill" d="M29 39V19.5a5 5 0 0 1 10 0V35 14a5 5 0 0 1 10 0v22-3a4.5 4.5 0 0 1 9 0v8-1a4.5 4.5 0 0 1 9 0v11c0 10-7 17-17 17H39c-7 0-12-3-16-9l-9-13a4.8 4.8 0 0 1 8-5l7 8z"/>
         </svg>
+        <span class="gesture-caption" id="gestureCaption">Вращайте модель</span>
       </div>
     </section>
     <aside class="panel">
@@ -532,7 +534,7 @@ function showTapGuide(){
  const g=$('#gestureGuide'),canvas=$('#scene');
  const x=(v.x+1)*canvas.clientWidth/2,y=(1-v.y)*canvas.clientHeight/2;
  if(x<35||x>canvas.clientWidth-35||y<35||y>canvas.clientHeight-35)return;
- g.style.left=x+'px';g.style.top=y+'px';g.classList.remove('play');g.classList.add('tap');
+ g.style.left=x+'px';g.style.top=y+'px';$('#gestureCaption').textContent='Нажимайте на дверцы и ящики, чтобы открыть их';g.classList.remove('play');g.classList.add('tap');
 }
 function cancelTapGuide(){tapGuideUsed=true;clearTimeout(tapGuideTimer);$('#gestureGuide').classList.remove('tap')}
 
@@ -654,7 +656,7 @@ function init3d(){
  shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vLedWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
  shader.fragmentShader='uniform float ledEnabled; varying vec3 vLedWorld;\n'+shader.fragmentShader;
  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
- if(ledEnabled>0.0 && vLedWorld.y<1.447 && vLedWorld.y>0.05 && vLedWorld.x>0.025){
+ if(ledEnabled>0.0 && vLedWorld.y<1.447 && vLedWorld.y>0.05){
  vec3 E=vec3(0.0);
  for(int j=0;j<20;j++){
  float sx=0.025+(float(j)+0.5)*2.62/20.0;
@@ -666,11 +668,12 @@ function init3d(){
  float emission=max(dir.y,0.0);
  E+=vec3(1.0,0.68,0.36)*(0.168*incidence*emission/r2);
  }
- reflectedLight.directDiffuse+=ledEnabled*E*BRDF_Diffuse_Lambert(material.diffuseColor);
+ float cornerBlend=mix(0.30,1.0,smoothstep(0.0,0.22,vLedWorld.x));
+ reflectedLight.directDiffuse+=ledEnabled*E*cornerBlend*BRDF_Diffuse_Lambert(material.diffuseColor);
  }
  `);
  };
- material.customProgramCacheKey=()=> 'finite-linear-led-v1';
+ material.customProgramCacheKey=()=> 'finite-linear-led-v2';
  material.needsUpdate=true;
  }
  // Install after construction, including metal fixtures and appliance surfaces.
