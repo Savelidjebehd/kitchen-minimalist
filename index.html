@@ -289,14 +289,14 @@ function buildSpec(){
  const mod=(s,u0,u1)=>{Q(s,'carc',u0,.1,0,u0+T,.86,.57);Q(s,'carc',u1-T,.1,0,u1,.86,.57);Q(s,'carc',u0,.1,0,u1,.118,.57);Q(s,'carc',u0,.1,0,u1,.86,.016);Q(s,'blk',u0,.828,.55,u1,.86,.6)};
  const drawer=(s,u0,u1,y0,y1,lab,tall)=>{
   els.push({type:'drawer',lab,dir:s?[1,0]:[0,1],travel:.4,o:[0,0]});cur=els.length-1;
-  Q(s,'front',u0+G,y0,.58,u1-G,y1,.6,{g:tall?1:0});
+  Q(s,'front',u0+.0008,y0,.58,u1-.0008,y1,.6,{g:tall?1:0});
   const a=u0+T+.013,b=u1-T-.013,f=y0+.04;
   Q(s,'carc',a,f,.12,b,f+.018,.55);Q(s,'carc',a,f,.12,a+.015,f+.17,.55);Q(s,'carc',b-.015,f,.12,b,f+.17,.55);Q(s,'carc',a,f,.12,b,f+.17,.135);Q(s,'carc',a,f,.535,b,f+.17,.55);
   cur=undefined};
  const door=(s,uh,uf,y0,y1,lab)=>{
   const far=s?[0,uf>uh?1:-1]:[uf>uh?1:-1,0],out=s?[1,0]:[0,1];
   els.push({type:'door',lab,hinge:s?[.6,uh]:[uh,.6],o:s?[.6,uh]:[uh,.6],ang:1.5708,sgn:(far[1]*out[0]-far[0]*out[1])>0?1:-1});cur=els.length-1;
-  Q(s,'front',Math.min(uh,uf)+G,y0,.58,Math.max(uh,uf)-G,y1,.6,{g:1});cur=undefined};
+  const clearance=y1<=.828?.0008:G;Q(s,'front',Math.min(uh,uf)+clearance,y0,.58,Math.max(uh,uf)-clearance,y1,.6,{g:1});cur=undefined};
  const gap=(s,u0,u1,y)=>Q(s,'blk',u0+G,y,.57,u1-G,y+.015,.58);
  let n=0;const dn=()=>'Ящик '+(++n);let k=0;const dr=()=>'Дверца '+(++k);
  // plinths, end caps
@@ -459,8 +459,8 @@ function build(){
  MT.disp=mat('#000',.3,0,{emissive:'#6dffc4',emissiveIntensity:.9});MT.led=mat('#fff8eb',.08,0,{emissive:'#ffd6a0',emissiveIntensity:2.1});
  spec=buildSpec();spec.els.forEach(e=>{e.open=0;e.t=0;e.g=new THREE.Group();e.g.position.set(e.o[0],0,e.o[1]);kit.add(e.g)});
  MT.fridgeWhite=mat('#e2e4e6',.4,0);MT.fridgeSeal=mat('#727679',.8,0);MT.fridgeShelf=mat('#bed3db',.12,0,{transparent:true,opacity:.48,depthWrite:false,clearcoat:1});MT.fridgeBin=mat('#d1dce3',.24,0,{transparent:true,opacity:.62,depthWrite:false});MT.fridgeHandle=mat('#171719',.3,.55);MT.fridgeRail=mat('#c5c8ca',.26,.55);MT.fridgeLight=mat('#f5f9ff',.25,0,{emissive:'#dcecff',emissiveIntensity:.75});
- spec.parts.forEach(p=>{const b=p.b,geo=['front','upper','top','steel','glass','blk','hobg'].includes(p.m)?roundedBox(b[3]-b[0],b[4]-b[1],b[5]-b[2],p.m==='top'?.003:.0018):new THREE.BoxGeometry(b[3]-b[0],b[4]-b[1],b[5]-b[2]);uv(geo,b,p.g,p.m==='top'||p.m==='splash'?1.6:.8);
-  const m=new THREE.Mesh(geo,p.m==='splash'&&b[3]<=.019?MT.splashReturn:p.up&&p.m==='carc'&&p.e===undefined&&((b[3]-b[0])<.025||(b[5]-b[2])<.025)?MT.upperSide:MT[p.m]);m.castShadow=!m.material.transparent&&p.m!=='led';m.receiveShadow=true;const c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
+ spec.parts.forEach(p=>{const b=p.b,geo=['front','upper','top','steel','glass','blk','hobg'].includes(p.m)?roundedBox(b[3]-b[0],b[4]-b[1],b[5]-b[2],p.m==='top'?.003:p.m==='front'&&p.e!==undefined&&b[4]<=.828?.00035:.0018):new THREE.BoxGeometry(b[3]-b[0],b[4]-b[1],b[5]-b[2]);uv(geo,b,p.g,p.m==='top'||p.m==='splash'?1.6:.8);
+  const m=new THREE.Mesh(geo,p.m==='splash'&&b[3]<=.019?MT.splashReturn:p.up&&p.m==='carc'&&p.e===undefined&&((b[3]-b[0])<.025||(b[5]-b[2])<.025)?MT.upperSide:MT[p.m]);if(p.m==='carc'&&p.e===undefined&&b[4]<=.86&&b[1]>=.1&&((b[3]-b[0])<=.01801||(b[5]-b[2])<=.01801)){const sideRun=b[3]<=.57001&&b[2]>=.599;const mainRun=b[5]<=.57001&&b[0]>=.599;if(sideRun||mainRun){const mats=Array(6).fill(m.material);mats[sideRun?0:4]=MT.blk;m.material=mats;}}m.castShadow=!m.material.transparent&&p.m!=='led';m.receiveShadow=true;const c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
   if(p.e!==undefined){const e=spec.els[p.e];m.position.set(c[0]-e.o[0],c[1],c[2]-e.o[1]);e.g.add(m);m.userData.el=e}else{m.position.set(c[0],c[1],c[2]);kit.add(m)}
   if(p.e===undefined&&b[1]>=1.472-0.00001&&b[4]<=1.848+0.00001&&b[2]>=1.818-0.00001&&b[5]<=2.382+0.00001&&['app','steel','glass','dark','disp'].includes(p.m))m.userData.oldMicrowave=true;
   if(p.e===undefined){

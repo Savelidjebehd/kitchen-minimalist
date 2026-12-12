@@ -6,14 +6,14 @@ function buildSpec(){
  const mod=(s,u0,u1)=>{Q(s,'carc',u0,.1,0,u0+T,.86,.57);Q(s,'carc',u1-T,.1,0,u1,.86,.57);Q(s,'carc',u0,.1,0,u1,.118,.57);Q(s,'carc',u0,.1,0,u1,.86,.016);Q(s,'blk',u0,.828,.55,u1,.86,.6)};
  const drawer=(s,u0,u1,y0,y1,lab,tall)=>{
   els.push({type:'drawer',lab,dir:s?[1,0]:[0,1],travel:.4,o:[0,0]});cur=els.length-1;
-  Q(s,'front',u0+G,y0,.58,u1-G,y1,.6,{g:tall?1:0});
+  Q(s,'front',u0+.0008,y0,.58,u1-.0008,y1,.6,{g:tall?1:0});
   const a=u0+T+.013,b=u1-T-.013,f=y0+.04;
   Q(s,'carc',a,f,.12,b,f+.018,.55);Q(s,'carc',a,f,.12,a+.015,f+.17,.55);Q(s,'carc',b-.015,f,.12,b,f+.17,.55);Q(s,'carc',a,f,.12,b,f+.17,.135);Q(s,'carc',a,f,.535,b,f+.17,.55);
   cur=undefined};
  const door=(s,uh,uf,y0,y1,lab)=>{
   const far=s?[0,uf>uh?1:-1]:[uf>uh?1:-1,0],out=s?[1,0]:[0,1];
   els.push({type:'door',lab,hinge:s?[.6,uh]:[uh,.6],o:s?[.6,uh]:[uh,.6],ang:1.5708,sgn:(far[1]*out[0]-far[0]*out[1])>0?1:-1});cur=els.length-1;
-  Q(s,'front',Math.min(uh,uf)+G,y0,.58,Math.max(uh,uf)-G,y1,.6,{g:1});cur=undefined};
+  const clearance=y1<=.828?.0008:G;Q(s,'front',Math.min(uh,uf)+clearance,y0,.58,Math.max(uh,uf)-clearance,y1,.6,{g:1});cur=undefined};
  const gap=(s,u0,u1,y)=>Q(s,'blk',u0+G,y,.57,u1-G,y+.015,.58);
  let n=0;const dn=()=>'Ящик '+(++n);let k=0;const dr=()=>'Дверца '+(++k);
  // plinths, end caps
