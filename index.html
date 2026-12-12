@@ -215,7 +215,7 @@ function surf(m,c,w,st){m.map=null;m.bumpMap=null;m.roughnessMap=null;m.color.se
  else if(st&&c==='#292929'){m.map=cache.ms=cache.ms||imgtex(ASSET.black,2.6,2.6);m.color.set('#f8f7f3');m.roughness=.17;m.metalness=.05}
  else if(st&&c==='#d9d5cb'){m.map=cache.ml=cache.ml||imgtex(ASSET.white,2.0,2.0);m.color.set('#ffffff');m.roughness=.16;m.metalness=.03}
  else if(st&&c==='#d8d5ce'){m.map=cache.spl=cache.spl||imgtex(ASSET.white,2.0,2.0);m.color.set('#ffffff');m.roughness=.18;m.metalness=.02}
- if(m.map){m.bumpMap=m.map;m.bumpScale=w?.0015:.0007;}m.clearcoat=st&&!w?.72:w?.20:.12;m.clearcoatRoughness=st&&!w?.12:w?.42:.42;m.roughness=w?.49:st?Math.max(m.roughness,.16):.48;m.envMapIntensity=w?.75:st?1.15:.72;m.needsUpdate=true}
+ if(m.map){m.bumpMap=m.map;m.bumpScale=w?.0015:.0007;}m.clearcoat=st&&!w?.72:w?.20:.12;m.clearcoatRoughness=st&&!w?.12:w?.42:.42;m.roughness=w?.49:st?Math.max(m.roughness,.24):.62;m.envMapIntensity=w?.55:st?.65:.30;m.needsUpdate=true}
 function mat(c,r,mt,o){return new THREE.MeshPhysicalMaterial(Object.assign({color:c,roughness:r,metalness:mt,envMapIntensity:.85},o||{}))}
 function applyColor(){surf(MT.front,fr.c,fr.w);surf(MT.upper,up.c,up.w);surf(MT.top,topC,0,1);surf(MT.splash,spC,spC==='#765039',1);MT.upperSide.color.set(up.c);MT.upperSide.map=up.w?wood(up.c):null;if(up.w)MT.upperSide.color.set('#ffffff');MT.upperSide.needsUpdate=true}
 // SPEC
@@ -329,14 +329,14 @@ function roundedBox(w,h,d,r){
  r=Math.min(r,w*.45,h*.45,d*.45);const g=new THREE.BoxGeometry(w,h,d,6,6,6),p=g.attributes.position;
  // Remap each face grid so subdivisions concentrate around bevels rather than flattening the whole panel.
  function remap(v,s){const a=Math.abs(v/s);return Math.sign(v)*(a>.99?s:a>.6?s-r:a>.3?s-r*1.7:0)}
- const v=new THREE.Vector3(),q=new THREE.Vector3();
- for(let i=0;i<p.count;i++){v.set(remap(p.getX(i),w/2),remap(p.getY(i),h/2),remap(p.getZ(i),d/2));q.set(THREE.MathUtils.clamp(v.x,-w/2+r,w/2-r),THREE.MathUtils.clamp(v.y,-h/2+r,h/2-r),THREE.MathUtils.clamp(v.z,-d/2+r,d/2-r));v.sub(q).normalize().multiplyScalar(r).add(q);p.setXYZ(i,v.x,v.y,v.z)}
- g.computeVertexNormals();return g
+ const v=new THREE.Vector3(),q=new THREE.Vector3(),norm=g.attributes.normal;
+ for(let i=0;i<p.count;i++){v.set(remap(p.getX(i),w/2),remap(p.getY(i),h/2),remap(p.getZ(i),d/2));q.set(THREE.MathUtils.clamp(v.x,-w/2+r,w/2-r),THREE.MathUtils.clamp(v.y,-h/2+r,h/2-r),THREE.MathUtils.clamp(v.z,-d/2+r,d/2-r));v.sub(q).normalize();norm.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(r).add(q);p.setXYZ(i,v.x,v.y,v.z)}
+ return g
 }
 function build(){
  kit=new THREE.Group();
  MT.front=mat('#fff',.38,.02);MT.upper=mat('#fff',.34,.02);MT.top=mat('#fff',.16,.05);MT.splash=mat('#fff',.2,.05);
- MT.upperSide=mat('#8a3b30',.42,0,{clearcoat:.22,clearcoatRoughness:.35,envMapIntensity:.48});MT.carc=mat('#dcd8d0',.8,0);MT.blk=mat('#131415',.26,.42,{clearcoat:.4,clearcoatRoughness:.15,envMapIntensity:1.1});MT.steel=mat('#8f9397',.28,.94,{envMapIntensity:.85});MT.glass=mat('#090b10',.065,.22,{clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.75});
+ MT.upperSide=mat('#8a3b30',.62,0,{clearcoat:.08,clearcoatRoughness:.5,envMapIntensity:.30});MT.carc=mat('#dcd8d0',.8,0);MT.blk=mat('#131415',.26,.42,{clearcoat:.4,clearcoatRoughness:.15,envMapIntensity:1.1});MT.steel=mat('#8f9397',.28,.94,{envMapIntensity:.85});MT.glass=mat('#090b10',.065,.22,{clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.75});
  MT.app=mat('#26282a',.35,.52);MT.dark=mat('#141516',.28,.34);MT.hobg=mat('#111418',.07,.32,{clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.35});
  MT.disp=mat('#000',.3,0,{emissive:'#6dffc4',emissiveIntensity:.9});MT.led=mat('#fff8eb',.08,0,{emissive:'#ffd6a0',emissiveIntensity:2.1});
  spec=buildSpec();spec.els.forEach(e=>{e.open=0;e.t=0;e.g=new THREE.Group();e.g.position.set(e.o[0],0,e.o[1]);kit.add(e.g)});
@@ -387,37 +387,36 @@ function loadAppliances(){
  }
  if(!THREE.FBXLoader)return;
  const configs=[
- {name:'sink',w:.66,h:.25,d:.49,x:1.65,y:.90,z:.31,rot:0,anchor:'top'},
- {name:'hob',w:.60,h:.06,d:.52,x:3.15,y:.907,z:.31,rot:0,anchor:'top'},
- {name:'microwave',w:.564,h:.376,d:.55,x:.605,y:1.472,z:2.10,rot:Math.PI/2,anchor:'front'},
- {name:'oven',w:.564,h:.586,d:.56,x:.605,y:.867,z:2.10,rot:Math.PI/2,anchor:'front'},
- {name:'hood',w:.80,h:1.05,d:.50,x:3.15,y:1.45,z:.018,rot:0,anchor:'back'}
+ {name:'sink',w:.66,h:.28,d:.49,x:1.65,y:.904,z:.31,rot:0,rx:-Math.PI/2,anchor:'top'},
+ {name:'hob',w:.60,h:.065,d:.52,x:3.15,y:.909,z:.31,rot:0,rx:0,anchor:'top'},
+ {name:'microwave',w:.564,h:.376,d:.55,x:.605,y:1.472,z:2.10,rot:Math.PI/2,rx:-Math.PI/2,anchor:'front'},
+ {name:'oven',w:.564,h:.586,d:.56,x:.605,y:.867,z:2.10,rot:Math.PI/2,rx:-Math.PI/2,anchor:'front'},
+ {name:'hood',w:.80,h:1.05,d:.50,x:3.15,y:1.45,z:.018,rot:0,rx:-Math.PI/2,anchor:'back'}
  ];
  function convert(m,name){
  if(!m)return MT.blk;
  const label=(m.name||'').toLowerCase(),glass=/glass|vitre|verre|glas/.test(label),steel=/steel|inox|metal|chrome|silver/.test(label),black=/black|noir|dark/.test(label);
- const c=m.color?m.color.clone():new THREE.Color(0x777777);
+ const c=m.map?new THREE.Color(0xffffff):m.color?m.color.clone():new THREE.Color(0x777777);if(m.map)m.map.encoding=THREE.sRGBEncoding;
  const result=new THREE.MeshPhysicalMaterial({name:m.name,color:c,map:m.map||null,normalMap:m.normalMap||null,bumpMap:m.bumpMap||null,transparent:m.transparent,opacity:m.opacity,side:m.side,roughness:glass?.075:steel?.25:name==='sink'?.3:name==='hob'?.12:.35,metalness:steel||name==='sink'?.85:glass?.18:.12,clearcoat:glass||name==='hob'?.9:.2,clearcoatRoughness:.08,envMapIntensity:glass?1.65:1.1});
- if(glass||black)result.color.set(glass?0x101217:0x151515);
+ if(!m.map&&(glass||black||name==='hood'||name==='hob'))result.color.set(glass?0x101217:0x151515);if(name==='hood'&&!m.map){result.roughness=.28;result.metalness=.45}if(name==='hob'){result.roughness=.14;result.clearcoat=.8;}if(glass){result.transparent=false;result.opacity=1;}
  if(name==='sink'&&!m.map&&!glass)result.color.set(0x9a9da0);
  return result;
  }
- configs.forEach(cfg=>{
- const manager=new THREE.LoadingManager(),loader=new THREE.FBXLoader(manager);
+ configs.forEach(async cfg=>{
+ const root='/assets/bim/'+cfg.name+'/';let images=[];try{const r=await fetch(root+'textures.json');if(r.ok)images=await r.json()}catch(e){}
+ const manager=new THREE.LoadingManager();manager.setURLModifier(url=>{if(/^(blob:|data:)/.test(url))return url;const name=decodeURIComponent(url.split(/[\\/]/).pop()||'');const match=images.find(x=>x.toLowerCase()===name.toLowerCase());return match?root+encodeURIComponent(match):url});const loader=new THREE.FBXLoader(manager);
  loader.load('/assets/bim/'+cfg.name+'/model.fbx',model=>{
  try{
  model.updateMatrixWorld(true);const original=new THREE.Box3().setFromObject(model),os=original.getSize(new THREE.Vector3());
  if(![os.x,os.y,os.z].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid FBX bounds');
- // FBX files may use Z-up; choose orientation by matching the target proportions.
- const fit=(size)=>{const a=[size.x/cfg.w,size.y/cfg.h,size.z/cfg.d];return Math.log(Math.max(...a)/Math.min(...a))};
- const base=new THREE.Group();base.add(model);let best=Infinity,choice=[0,0];
- for(const rx of [0,Math.PI/2,-Math.PI/2])for(const ry of [0,Math.PI/2]){base.rotation.set(rx,ry,0,'YXZ');base.updateMatrixWorld(true);const z=new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()),score=fit(z);if(score<best-1e-5){best=score;choice=[rx,ry]}}
- base.rotation.set(choice[0],choice[1],0,'YXZ');base.updateMatrixWorld(true);
+ // Explicit source-axis conversion based on FBX GlobalSettings.
+ const base=new THREE.Group();base.add(model);base.rotation.set(cfg.rx,0,0);base.updateMatrixWorld(true);
+ const choice=[cfg.rx,0];
  const box=new THREE.Box3().setFromObject(base),sz=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),k=Math.min(cfg.w/sz.x,cfg.h/sz.y,cfg.d/sz.z);
  const normalized=new THREE.Group();normalized.add(base);base.position.sub(center);normalized.scale.setScalar(k);
  const pivot=new THREE.Group();pivot.add(normalized);pivot.rotation.y=cfg.rot;
  pivot.position.set(cfg.x,cfg.anchor==='top'?cfg.y-sz.y*k/2:cfg.y+sz.y*k/2,cfg.z);
- if(cfg.anchor==='front')pivot.position.x-=sz.z*k/2;
+ if(cfg.anchor==='front')pivot.position.x-=sz.z*k/2-.006;
  if(cfg.anchor==='back')pivot.position.z+=sz.z*k/2;
  let count=0;pivot.traverse(o=>{if(o.isMesh){count++;o.castShadow=true;o.receiveShadow=true;o.material=Array.isArray(o.material)?o.material.map(m=>convert(m,cfg.name)):convert(o.material,cfg.name)}});
  if(!count)throw Error('No meshes');kit.add(pivot);
@@ -432,10 +431,10 @@ function init3d(){
  camera=new THREE.PerspectiveCamera(34,1,.1,100);
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});textureLoader=new THREE.TextureLoader();
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.9));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;
- renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+ renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
  controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.dampingFactor=.07;controls.target.set(1.88,1.15,1.15);controls.minDistance=2.55;controls.maxDistance=9.5;controls.maxPolarAngle=Math.PI/2.03;
  scene.add(new THREE.AmbientLight(0xfbf6ec,.12));scene.add(new THREE.HemisphereLight(0xfffaf1,0x928477,.38));
- const key=new THREE.DirectionalLight(0xfff5e8,2.1);key.position.set(-3.5,5.5,5.8);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.bias=-.00032;key.shadow.normalBias=.002;key.shadow.radius=3;
+ const key=new THREE.DirectionalLight(0xfff5e8,1.25);key.position.set(-3.5,5.5,5.8);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.bias=-.00032;key.shadow.normalBias=.002;key.shadow.radius=3;
  Object.assign(key.shadow.camera,{left:-3.4,right:3.4,top:3.4,bottom:-3.4});key.target.position.set(1.8,.5,1.2);scene.add(key,key.target);
  const fill=new THREE.DirectionalLight(0xffffff,.28);fill.position.set(-3.8,4.8,6.6);scene.add(fill);
  const warm=new THREE.PointLight(0xfff1df,.6,16,2);warm.position.set(1.8,3.3,2.2);scene.add(warm);
@@ -443,7 +442,7 @@ function init3d(){
  // Studio reflection environment: real view-dependent PBR reflections, not painted highlights.
  const studio=new THREE.Scene();studio.background=new THREE.Color(0x303236);
  function softbox(w,h,x,y,z,power){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(power,power,power),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);studio.add(m)}
- softbox(3.5,5,-3,3,5,3.2);softbox(1.2,4,5,2,2,2.4);softbox(5,2,0,5,-2,2.0);softbox(1,3,-4,1,-3,1.1);softbox(.55,3.5,3,1,6,2.7);
+ softbox(3.5,5,-3,3,5,1.55);softbox(1.2,4,5,2,2,1.2);softbox(5,2,0,5,-2,1.1);softbox(1,3,-4,1,-3,.65);softbox(.55,3.5,3,1,6,1.3);
  const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(studio,.04).texture;pmrem.dispose();
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0xe9e9e9,roughness:.83,metalness:0,envMapIntensity:.36}));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;floor.receiveShadow=true;scene.add(floor);
  const ao=document.createElement('canvas');ao.width=ao.height=256;const ac=ao.getContext('2d'),grad=ac.createRadialGradient(128,128,12,128,128,128);grad.addColorStop(0,'rgba(28,24,21,.48)');grad.addColorStop(.55,'rgba(28,24,21,.22)');grad.addColorStop(1,'rgba(28,24,21,0)');ac.fillStyle=grad;ac.fillRect(0,0,256,256);
