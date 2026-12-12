@@ -143,11 +143,11 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
       </div>
     </section>
     <aside class="panel">
-      <div class="panel-head"><button type="button" class="mobile-sheet-toggle" aria-expanded="true"><span class="sheet-label">Материалы и настройки</span><span class="sheet-action">Свернуть ▾</span><span class="sheet-chevron" aria-hidden="true">⌃</span></button><h2>Настройте свою кухню</h2><p class="sub">Реалистичные материалы, мягкий свет и премиальная подача</p></div>
+      <div class="panel-head"><button type="button" class="mobile-sheet-toggle" aria-expanded="true"><span class="sheet-label">Материалы и настройки</span><span class="sheet-action">Свернуть ▾</span><span class="sheet-chevron" aria-hidden="true">⌃</span></button><h2>Настройте свою кухню</h2><p class="sub">Создайте кухню, которая подходит именно вам.</p></div>
       <div class="panel-content">
-        <p class="sub">Выберите материалы и оттенки, чтобы адаптировать внешний вид модели. Панель увеличена, чтобы вся настройка читалась легче и выглядела ближе к референсу.</p>
+        <p class="sub">Подберите сочетание фасадов, столешницы и фартука. Вращайте 3D-модель и нажимайте на дверцы, чтобы рассмотреть кухню изнутри.</p>
         <div class="group">
-          <div class="group-title">Цвет фасадов</div>
+          <div class="group-title">Цвет нижних фасадов и пеналов</div>
           <div class="swatches" id="fronts">
             <button class="swatch active" data-color="#493328" data-wood="1" style="background:#493328" aria-label="Орех"></button>
             <button class="swatch" data-color="#765237" data-wood="1" style="background:#765237" aria-label="Дуб"></button>
@@ -159,7 +159,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
           <button class="swatch" data-color="#30241e" data-wood="1" style="background:#30241e" aria-label="Тёмный венге"></button><button class="swatch" data-color="#201e20" style="background:#201e20" aria-label="Чёрный графит"></button></div>
         </div>
         <div class="group">
-          <div class="group-title">Цвет верхних шкафов</div>
+          <div class="group-title">Цвет верхних фасадов</div>
           <div class="swatches" id="uppers">
             <button class="swatch active" data-color="#8a3b30" style="background:#8a3b30" aria-label="Терракота"></button>
             <button class="swatch" data-color="#303432" style="background:#303432" aria-label="Графит"></button>
@@ -178,22 +178,22 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
         <div class="group">
           <div class="group-title">Фартук</div>
           <div class="choice-row" id="backsplashes">
-            <button class="choice active" data-color="#171717">Чёрный</button>
-            <button class="choice" data-color="#d8d5ce">Светлый</button>
+            <button class="choice active" data-color="#171717">Чёрный мрамор</button>
+            <button class="choice" data-color="#d8d5ce">Белый мрамор</button>
             <button class="choice" data-color="#765039">Орех</button>
           </div>
         </div>
         <div class="group">
-          <button class="choice" id="closeDrawers" style="width:100%">Закрыть всё</button><button class="choice active" id="lighting" aria-pressed="true" style="width:100%;margin-top:6px">Подсветка включена</button>
+          <button class="choice" id="closeDrawers" style="width:100%">Закрыть все дверцы и ящики</button><button class="choice active" id="lighting" aria-pressed="true" style="width:100%;margin-top:6px">Подсветка включена</button>
         </div>
-        <div class="total"><small>Предварительная стоимость</small><div class="price" id="price">186 000 ₽</div><div class="calc-note">Демонстрационная оценка, не является офертой</div></div>
-        <button class="primary" id="request">Сформировать заявку&nbsp; →</button>
+        <div class="total"><small>Предварительная стоимость</small><div class="price" id="price">186 000 ₽</div><div class="calc-note">Ориентировочная цена. Итоговая стоимость уточняется при расчёте заказа.</div></div>
+        <button class="primary" id="request">Подготовить заявку на расчёт&nbsp; →</button>
       </div>
-      <div class="foot">Демо-режим</div>
+      <div class="foot">Индивидуальная комплектация кухни</div>
     </aside>
   </div>
 </main>
-<div class="modal" id="modal"><div class="modal-box"><h3>Запросить расчёт</h3><p>Оставьте контакты — сформируем заявку с выбранными параметрами кухни.</p><input id="clientName" placeholder="Ваше имя"><input id="clientPhone" placeholder="Телефон или Telegram"><div class="modal-actions"><button class="secondary" id="cancel">Отмена</button><button class="primary" id="copyRequest">Скопировать заявку</button></div></div></div><div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="modal-box"><h3>Запросить расчёт</h3><p>Укажите имя и контакт, чтобы подготовить заявку с выбранными материалами. Скопируйте её для отправки специалисту.</p><input id="clientName" placeholder="Ваше имя"><input id="clientPhone" placeholder="Телефон или Telegram"><div class="modal-actions"><button class="secondary" id="cancel">Отмена</button><button class="primary" id="copyRequest">Скопировать заявку</button></div></div></div><div class="toast" id="toast"></div>
 <script>
 (function(){
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
@@ -630,7 +630,7 @@ function init3d(){
  for(let z=.65;z<2.4;z+=.32)contact(.29,z,1.25,.95);
  const ring=new THREE.Mesh(new THREE.RingGeometry(2.7,2.726,240),new THREE.MeshBasicMaterial({color:0x929292,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));ring.rotation.x=-Math.PI/2;ring.position.set(1.8,.006,1.2);scene.add(ring);
  // Integrated light from a finite linear emitter. No overlay meshes on stone.
- const strip=new THREE.Mesh(new THREE.BoxGeometry(2.63,.003,.012),new THREE.MeshBasicMaterial({color:0xffe6b5,toneMapped:false}));strip.position.set(1.335,1.440,.25);scene.add(strip);glows.push(strip);
+ const strip=new THREE.Mesh(new THREE.BoxGeometry(2.63,.003,.012),new THREE.MeshBasicMaterial({color:0xffdda1,toneMapped:false}));strip.position.set(1.335,1.440,.25);scene.add(strip);glows.push(strip);
  // Closely spaced low-energy emitters approximate the diffuse irradiance of a continuous strip.
  // The custom physical-material shader integrates the strip analytically via quadrature,
  // applying illumination to the actual material instead of adding a translucent surface.
@@ -654,7 +654,7 @@ function init3d(){
  vec3 viewDir=(viewMatrix*vec4(dir,0.0)).xyz;
  float incidence=max(dot(normal,viewDir),0.0);
  float emission=max(dir.y,0.0);
- E+=vec3(1.0,0.72,0.42)*(0.105*incidence*emission/r2);
+ E+=vec3(1.0,0.68,0.36)*(0.168*incidence*emission/r2);
  }
  reflectedLight.directDiffuse+=ledEnabled*E*BRDF_Diffuse_Lambert(material.diffuseColor);
  }
