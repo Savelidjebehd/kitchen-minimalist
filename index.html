@@ -271,7 +271,7 @@ function surf(m,c,w,st){m.map=null;m.bumpMap=null;m.roughnessMap=null;m.color.se
  else if(st&&c==='#d8d5ce'){m.map=whiteStoneTexture();m.color.set('#ffffff');m.roughness=.18;m.metalness=.02}
  if(m.map){m.bumpMap=m.map;m.bumpScale=w?.0015:.0007;}m.clearcoat=st&&!w?.72:w?.20:.12;m.clearcoatRoughness=st&&!w?.12:w?.42:.42;m.roughness=w?.49:st?Math.max(m.roughness,.24):.62;m.envMapIntensity=w?.55:st?.65:.30;m.needsUpdate=true}
 function mat(c,r,mt,o){return new THREE.MeshPhysicalMaterial(Object.assign({color:c,roughness:r,metalness:mt,envMapIntensity:.85},o||{}))}
-function applyColor(){surf(MT.front,fr.c,fr.w);surf(MT.upper,up.c,up.w);surf(MT.top,topC,0,1);surf(MT.splash,spC,spC==='#765039',1);for(const m of [MT.splash,MT.top]){m.clearcoat=0;m.roughness=Math.max(m.roughness,.58);m.envMapIntensity=.22;m.specularIntensity=.15;}MT.upperSide.color.set(up.c);MT.upperSide.map=up.w?wood(up.c):null;if(up.w)MT.upperSide.color.set('#ffffff');MT.upperSide.needsUpdate=true}
+function applyColor(){surf(MT.front,fr.c,fr.w);surf(MT.upper,up.c,up.w);surf(MT.top,topC,0,1);surf(MT.splash,spC,spC==='#765039',1);MT.upperSide.color.set(up.c);MT.upperSide.map=up.w?wood(up.c):null;if(up.w)MT.upperSide.color.set('#ffffff');MT.upperSide.needsUpdate=true}
 // SPEC
 //SPEC-START
 const T=.018,G=.003;
@@ -622,7 +622,7 @@ function init3d(){
  const key=new THREE.DirectionalLight(0xfff5e8,1.25);key.position.set(-3.5,5.5,5.8);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.bias=-.00032;key.shadow.normalBias=.002;key.shadow.radius=3;
  Object.assign(key.shadow.camera,{left:-3.4,right:3.4,top:3.4,bottom:-3.4});key.target.position.set(1.8,.5,1.2);scene.add(key,key.target);
  const fill=new THREE.DirectionalLight(0xffffff,.28);fill.position.set(-3.8,4.8,6.6);scene.add(fill);
- const warm=new THREE.HemisphereLight(0xfff1df,0xb8a99a,.15);scene.add(warm);
+ const warm=new THREE.PointLight(0xfff1df,.6,16,2);warm.position.set(1.8,3.3,2.2);scene.add(warm);
  const back=new THREE.DirectionalLight(0xfff8f1,.4);back.position.set(-5,4,-4);scene.add(back);
  // Studio reflection environment: real view-dependent PBR reflections, not painted highlights.
  const studio=new THREE.Scene();studio.background=new THREE.Color(0x303236);
@@ -654,7 +654,7 @@ function init3d(){
  shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vLedWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
  shader.fragmentShader='uniform float ledEnabled; varying vec3 vLedWorld;\n'+shader.fragmentShader;
  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
- if(ledEnabled>0.0 && vLedWorld.y<1.447 && vLedWorld.y>0.05){
+ if(ledEnabled>0.0 && vLedWorld.y<1.447 && vLedWorld.y>0.05 && vLedWorld.x>0.025){
  vec3 E=vec3(0.0);
  for(int j=0;j<20;j++){
  float sx=0.025+(float(j)+0.5)*2.62/20.0;
