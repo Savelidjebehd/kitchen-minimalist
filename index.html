@@ -472,7 +472,7 @@ function addM(geo,m,x,y,z,rx,rz){const o=new THREE.Mesh(geo,m);o.position.set(x,
 function roundedBox(w,h,d,r){
  r=Math.min(r,w*.45,h*.45,d*.45);const g=new THREE.BoxGeometry(w,h,d,6,6,6),p=g.attributes.position;
  // Remap each face grid so subdivisions concentrate around bevels rather than flattening the whole panel.
- function remap(v,s){const a=Math.abs(v/s);return Math.sign(v)*(a>.99?s:a>.6?s-r:a>.3?s-r*1.7:0)}
+ function remap(v,s){const a=Math.abs(v/s);return Math.sign(v)*(a>.99?s:a>.6?s-r:a>.3?s-Math.min(s*.85,Math.max(r*1.7,.006)):0)}
  const v=new THREE.Vector3(),q=new THREE.Vector3(),norm=g.attributes.normal;
  for(let i=0;i<p.count;i++){v.set(remap(p.getX(i),w/2),remap(p.getY(i),h/2),remap(p.getZ(i),d/2));q.set(THREE.MathUtils.clamp(v.x,-w/2+r,w/2-r),THREE.MathUtils.clamp(v.y,-h/2+r,h/2-r),THREE.MathUtils.clamp(v.z,-d/2+r,d/2-r));v.sub(q).normalize();norm.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(r).add(q);p.setXYZ(i,v.x,v.y,v.z)}
  return g
@@ -481,12 +481,27 @@ function build(){
  kit=new THREE.Group();
  MT.front=mat('#fff',.38,.02);MT.upper=mat('#fff',.34,.02);MT.top=mat('#fff',.16,.05);MT.splash=mat('#fff',.2,.05);
  MT.splashReturn=MT.splash.clone();
+ MT.front.vertexColors=MT.upper.vertexColors=true;
  MT.upperSide=mat('#8a3b30',.62,0,{clearcoat:.08,clearcoatRoughness:.5,envMapIntensity:.30});MT.carc=mat('#dcd8d0',.8,0);MT.blk=mat('#131415',.26,.42,{clearcoat:.4,clearcoatRoughness:.15,envMapIntensity:1.1});MT.steel=mat('#8f9397',.28,.94,{envMapIntensity:.85});MT.glass=mat('#090b10',.065,.22,{clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.75});
  MT.app=mat('#26282a',.35,.52);MT.dark=mat('#141516',.28,.34);MT.hobg=mat('#111418',.07,.32,{clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.35});
  MT.disp=mat('#000',.3,0,{emissive:'#6dffc4',emissiveIntensity:.9});MT.led=mat('#fff8eb',.08,0,{emissive:'#ffd6a0',emissiveIntensity:2.1});
  spec=buildSpec();spec.els.forEach(e=>{e.open=0;e.t=0;e.g=new THREE.Group();e.g.position.set(e.o[0],0,e.o[1]);kit.add(e.g)});
  MT.fridgeWhite=mat('#e2e4e6',.4,0);MT.fridgeSeal=mat('#727679',.8,0);MT.fridgeShelf=mat('#bed3db',.12,0,{transparent:true,opacity:.48,depthWrite:false,clearcoat:1});MT.fridgeBin=mat('#d1dce3',.24,0,{transparent:true,opacity:.62,depthWrite:false});MT.fridgeHandle=mat('#171719',.3,.55);MT.fridgeRail=mat('#c5c8ca',.26,.55);MT.fridgeLight=mat('#f5f9ff',.25,0,{emissive:'#dcecff',emissiveIntensity:.75});
  spec.parts.forEach(p=>{const b=p.b,geo=['front','upper','top','steel','glass','blk','hobg'].includes(p.m)?roundedBox(b[3]-b[0],b[4]-b[1],b[5]-b[2],p.m==='top'?.003:p.m==='front'&&p.e!==undefined&&b[4]<=.828?.00035:.0018):new THREE.BoxGeometry(b[3]-b[0],b[4]-b[1],b[5]-b[2]);uv(geo,b,p.g,p.m==='top'||p.m==='splash'?1.6:.8);
+  if(p.m==='upper'||p.m==='front'){
+   const pos=geo.attributes.position,colors=new Float32Array(pos.count*3);
+   const side=b[3]-b[0]<b[5]-b[2],half=(side?b[5]-b[2]:b[3]-b[0])/2;
+   // Veneer edge shading stays attached to the door throughout its swing.
+   for(let j=0;j<pos.count;j++){
+    const u=side?pos.getZ(j):pos.getX(j),y=pos.getY(j);
+    const dist=Math.min(half-Math.abs(u),(b[4]-b[1])/2-Math.abs(y));
+    const reveal=p.e!==undefined ? .22+.78*THREE.MathUtils.smoothstep(dist,0,.005) : 1;
+    const inset=p.up&&p.e===undefined&&b[3]-b[0]<.025&&b[5]>.32?.58:1;
+    const gradient=.88+.16*(u/(half*2)+.5)+.08*y;
+    colors.fill(reveal*gradient*inset,j*3,j*3+3);
+   }
+   geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  }
   const m=new THREE.Mesh(geo,p.m==='splash'&&b[3]<=.019?MT.splashReturn:p.up&&p.m==='carc'&&p.e===undefined&&((b[3]-b[0])<.025||(b[5]-b[2])<.025)?MT.upperSide:MT[p.m]);if(p.m==='carc'&&p.e===undefined&&b[4]<=.86&&b[1]>=.1&&((b[3]-b[0])<=.01801||(b[5]-b[2])<=.01801)){const sideRun=b[3]<=.57001&&b[2]>=.599;const mainRun=b[5]<=.57001&&b[0]>=.599;if(sideRun||mainRun){const mats=Array(6).fill(m.material);mats[sideRun?0:4]=MT.blk;m.material=mats;}}m.castShadow=!m.material.transparent&&p.m!=='led';m.receiveShadow=true;const c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
   if(p.e!==undefined){const e=spec.els[p.e];m.position.set(c[0]-e.o[0],c[1],c[2]-e.o[1]);e.g.add(m);m.userData.el=e}else{m.position.set(c[0],c[1],c[2]);kit.add(m)}
   if(p.e===undefined&&b[1]>=1.472-0.00001&&b[4]<=1.848+0.00001&&b[2]>=1.818-0.00001&&b[5]<=2.382+0.00001&&['app','steel','glass','dark','disp'].includes(p.m))m.userData.oldMicrowave=true;
@@ -781,7 +796,8 @@ function canvasRenderer(canvas){
     v[j]=(1+V.x)*W*.5;v[j+1]=(1-V.y)*H*.5;v[j+2]=q;
     v[j+3]=uv.getX(i)*q;v[j+4]=uv.getY(i)*q;
     N.fromBufferAttribute(n,i).applyMatrix3(normal).normalize();
-    v[j+5]=.75+.17*N.x+.25*N.y+.18*N.z;
+    const edge=g.attributes.color?Math.sqrt(g.attributes.color.getX(i)):1;
+    v[j+5]=(.71+.115*N.x+.25*N.y+.24*N.z)*edge;
     v[j+6]=V.set(x,y,z).applyMatrix4(o.matrixWorld).y*q;
    }
    const multi=Array.isArray(o.material);
@@ -815,8 +831,10 @@ function canvasRenderer(canvas){
       const h=(A*v[a+6]+B*v[b+6]+C*v[c+6])/q;
       const f=A*v[a+5]+B*v[b+5]+C*v[c+5];
       const glow=stone&&lit&&h<1.45?Math.exp((h-1.45)*9)*49:0;
-      const specular=metal?Math.max(0,Math.sin(h*21+f*10))*18:0;
-      const shade=f*(.78+.22*Math.min(1,h/2.5))*(stone?.82:1);
+      const specular=metal?Math.max(0,Math.sin(h*21+f*10))*18:
+       material.clearcoat>.3?14*Math.pow(Math.max(0,Math.cos(14*k/W+h*.7)),5):0;
+      const highlight=material===MT.upper?.12*Math.sin(5.3*k/W+1.9*h):0;
+      const shade=f*(.79+.24*Math.min(1,h/2.5)+highlight)*(stone?.82:1);
       rgba[4*id]=R*shade+glow+specular;rgba[4*id+1]=G*shade+glow*.73+specular;
       rgba[4*id+2]=D*shade+glow*.43+specular;depth[id]=q;
      }
@@ -932,13 +950,13 @@ function pick(e){
  const r=$('#scene').getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;
  raycaster.setFromCamera(mouse,camera);const h=raycaster.intersectObjects(kit.children,true).find(h=>h.object.visible);
  if(h&&h.object.userData.applianceDoor){cancelTapGuide();const d=h.object.userData.applianceDoor;d.open=d.open?0:1;return}if(h&&h.object.userData.el)toggle(h.object.userData.el)}
-function resetView(){controls.target.set(1.81,1.20,1.23);camera.position.set(6.23,1.74,9.20)}
+function resetView(){controls.target.set(1.81,1.20,1.23);camera.position.set(6.98,1.72,8.73)}
 function resize(){if(!renderer)return;const w=$('#scene').clientWidth,h=$('#scene').clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();const mobile=window.innerWidth<=760,panel=$('.panel');
  const margin=mobile?0:panel.offsetWidth+24;
  const sheet=mobile?(panel.classList.contains('collapsed')?48:panel.classList.contains('guide-lowered')?Math.min(h*.19,145):Math.min(h*.61,620))+12:0;
  const head=mobile?48:0;
  camera.setViewOffset(w,h,Math.round(margin/2),Math.round((sheet-head)/2),w,h);
- const scale=Math.max(5.14*h/(w-margin),3.84*h/Math.max(100,h-sheet-head));
+ const scale=Math.max(5.53*h/(w-margin),3.84*h/Math.max(100,h-sheet-head));
  camera.fov=2*Math.atan(scale/18.2)*180/Math.PI;
  camera.updateProjectionMatrix()}
 function pickSw(sel,fn){$(sel).addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;fn(b);$$(sel+' button').forEach(x=>x.classList.toggle('active',x===b));applyColor();updateSelectedParams()})}
