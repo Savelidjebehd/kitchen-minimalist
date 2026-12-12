@@ -231,12 +231,32 @@ function marble(bg,vein,n,sp){const[cv,x]=cvs(bg);x.shadowColor=vein;x.shadowBlu
  x.globalAlpha=1;if(sp)for(let i=0;i<3000;i++){x.fillStyle='rgba(255,255,255,'+R()*.12+')';x.fillRect(R()*512,R()*512,2,2)}
  return tex(cv)}
 function imgtex(url,rx=2.2,ry=2.2){const t=textureLoader.load(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer?renderer.capabilities.getMaxAnisotropy():8;return t}
+function graniteTexture(){
+ if(cache.granite)return cache.granite;
+ const [cv,x]=cvs('#101213');const n=cv.width;let seed=918273;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ // Fine mineral grains over a subtly mottled charcoal matrix.
+ for(let i=0;i<2200;i++){const a=rand(),r=1+rand()*12;const g=x.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,a>.48?'rgba(75,78,79,.14)':'rgba(0,0,0,.24)');g.addColorStop(1,'rgba(0,0,0,0)');x.save();x.translate(rand()*n,rand()*n);x.fillStyle=g;x.fillRect(-r,-r,r*2,r*2);x.restore()}
+ for(let i=0;i<18500;i++){const a=rand(),v=a>.975?110+rand()*80:a>.78?43+rand()*40:10+rand()*22;const r=.18+rand()*.95;x.fillStyle='rgba('+v+','+(v+2)+','+(v+3)+','+(.2+rand()*.65)+')';x.fillRect(rand()*n,rand()*n,r,r*(.5+rand()))}
+ const t=tex(cv);t.repeat.set(2.4,2.4);return cache.granite=t;
+}
+function whiteStoneTexture(){
+ if(cache.whiteVeined)return cache.whiteVeined;
+ const [cv,x]=cvs('#e8e7e4');const n=cv.width;let seed=7139;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<1400;i++){const r=8+rand()*42,px=rand()*n,py=rand()*n;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(125,132,137,.035)');g.addColorStop(1,'rgba(125,132,137,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}
+ const vein=(points,width,color,blur)=>{x.beginPath();x.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))x.lineTo(p[0],p[1]);x.lineWidth=width;x.lineJoin='round';x.lineCap='round';x.strokeStyle=color;x.shadowColor=color;x.shadowBlur=blur;x.stroke();x.shadowBlur=0;};
+ for(let j=0;j<5;j++){let y=-170+j*165+rand()*45;const pts=[];for(let i=0;i<=34;i++){const px=-28+i*17;y+=9+(rand()-.5)*25;pts.push([px,y])}vein(pts,12,'rgba(117,123,128,.18)',9);vein(pts,3.8,'rgba(91,98,105,.43)',2);vein(pts,1.1,'rgba(69,76,83,.55)',0);
+ for(const k of [8,17,25]){let [bx,by]=pts[k];const branch=[[bx,by]];for(let i=0;i<8;i++){bx+=10+rand()*9;by-=5+rand()*13;branch.push([bx,by])}vein(branch,1.2,'rgba(111,118,124,.35)',1);}
+ }
+ const t=tex(cv);t.repeat.set(1.05,1.05);return cache.whiteVeined=t;
+}
 function surf(m,c,w,st){m.map=null;m.bumpMap=null;m.roughnessMap=null;m.color.set(c);m.roughness=.46;m.metalness=.02;m.envMapIntensity=.75;
  if(w){m.map=wood(c);m.color.set('#ffffff');m.roughness=.44;m.metalness=.015}
  else if(st&&c==='#171717'){m.map=cache.mb=cache.mb||imgtex(ASSET.black,2.1,2.1);m.color.set('#ffffff');m.roughness=.12;m.metalness=.07}
- else if(st&&c==='#292929'){m.map=cache.ms=cache.ms||imgtex(ASSET.black,2.6,2.6);m.color.set('#f8f7f3');m.roughness=.17;m.metalness=.05}
- else if(st&&c==='#d9d5cb'){m.map=cache.ml=cache.ml||imgtex(ASSET.white,2.0,2.0);m.color.set('#ffffff');m.roughness=.16;m.metalness=.03}
- else if(st&&c==='#d8d5ce'){m.map=cache.spl=cache.spl||imgtex(ASSET.white,2.0,2.0);m.color.set('#ffffff');m.roughness=.18;m.metalness=.02}
+ else if(st&&c==='#292929'){m.map=graniteTexture();m.color.set('#ffffff');m.roughness=.32;m.metalness=.05}
+ else if(st&&c==='#d9d5cb'){m.map=whiteStoneTexture();m.color.set('#ffffff');m.roughness=.16;m.metalness=.03}
+ else if(st&&c==='#d8d5ce'){m.map=whiteStoneTexture();m.color.set('#ffffff');m.roughness=.18;m.metalness=.02}
  if(m.map){m.bumpMap=m.map;m.bumpScale=w?.0015:.0007;}m.clearcoat=st&&!w?.72:w?.20:.12;m.clearcoatRoughness=st&&!w?.12:w?.42:.42;m.roughness=w?.49:st?Math.max(m.roughness,.24):.62;m.envMapIntensity=w?.55:st?.65:.30;m.needsUpdate=true}
 function mat(c,r,mt,o){return new THREE.MeshPhysicalMaterial(Object.assign({color:c,roughness:r,metalness:mt,envMapIntensity:.85},o||{}))}
 function applyColor(){surf(MT.front,fr.c,fr.w);surf(MT.upper,up.c,up.w);surf(MT.top,topC,0,1);surf(MT.splash,spC,spC==='#765039',1);MT.upperSide.color.set(up.c);MT.upperSide.map=up.w?wood(up.c):null;if(up.w)MT.upperSide.color.set('#ffffff');MT.upperSide.needsUpdate=true}
@@ -464,14 +484,14 @@ function addEndHinges(){
  for(const e of spec.els.filter(e=>['Холодильник','Морозильная камера'].includes(e.lab))){
  const p=spec.parts.find(p=>p.e===spec.els.indexOf(e)&&p.m==='front');
  for(const top of [false,true]){
- const y=top?p.b[4]-.012:p.b[1]+.012;
- const pivot=new THREE.Vector3(e.o[0],y,e.o[1]);
+ const y=top?p.b[4]-.038:p.b[1]+.038;
+ const pivot=new THREE.Vector3(e.o[0]-.016,y,e.o[1]+.018);
  // Narrow horizontal stamped hinge bracket, from cabinet jamb to actual rotation axis.
- const fixed=box(kit,.088,.009,.025,.596,y,1.211,coated);
- const pin=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.018,20),steel);pin.position.copy(pivot);kit.add(pin);pin.raycast=()=>{};
+ const fixed=box(kit,.068,.007,.018,.582,y,1.235,coated);
+ const pin=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.012,16),steel);pin.position.copy(pivot);kit.add(pin);pin.raycast=()=>{};
  // Door-side leaf extends from the hinge pin to the internal end of the door.
- const leaf=box(e.g,.059,.009,.033,-.027,y,.016,steel);
- const cap=box(e.g,.046,.008,.039,-.041,y+(top?-.009:.009),.027,coated);
+ const leaf=box(e.g,.036,.007,.022,-.067,y,.036,steel);
+ const cap=box(e.g,.026,.008,.026,-.074,y+(top?-.007:.007),.041,coated);
  fridgeHinges.push({e,meshes:[fixed,pin,leaf,cap]});
  }
  }
