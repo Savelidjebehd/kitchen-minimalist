@@ -291,8 +291,8 @@ function buildSpec(){
  P('upper',0,1.45,0,.35,2.25,.35,U);
  upper(0,.35,1.1125,'Угловой верхний шкаф',.33,true);
  for(let i=1;i<4;i++)upper(0,.6+i*.5125,.6+(i+1)*.5125,'Верхний шкаф '+(i+1),.33,false);
- upper(1,.35,1.2,'Боковой верхний шкаф',.33,false);
- P('led',.02,1.442,.24,2.65,1.45,.26,U);P('led',.24,1.442,.6,.26,1.45,1.2,U);
+ // No upper cabinet on the short run next to the appliance tower.
+ P('led',.02,1.442,.24,2.65,1.45,.26,U);
  // hood
  P('splash',2.65,1.45,.001,3.6,2.5,.018);P('blk',2.75,1.45,.018,3.55,1.52,.5);P('blk',2.98,1.52,.018,3.32,2.5,.3);
  // rear decor: wood panel + slats and black inserts
@@ -417,14 +417,14 @@ function customAppliances(){
  for(const y of [border/2,dh-border/2])box(hinge,windowW,border,.032,cx,y,0,black);
  // Smoked optical pane: visible cavity, Fresnel reflections and real light transmission.
  const paneMat=new THREE.MeshPhysicalMaterial({
- color:new THREE.Color('#101013'),metalness:.65,roughness:.035,transmission:0,
- transparent:false,opacity:1,ior:1.52,reflectivity:.75,clearcoat:1,clearcoatRoughness:.015,
- envMap:scene.userData.glassEnv||scene.environment,envMapIntensity:1.7,side:THREE.DoubleSide
+ color:new THREE.Color(micro?'#050507':'#0a0a0c'),metalness:micro?.04:.12,roughness:micro?.09:.075,transmission:micro?.08:.18,
+ transparent:false,opacity:1,ior:1.52,reflectivity:.42,clearcoat:.65,clearcoatRoughness:.045,
+ envMap:scene.userData.glassEnv||scene.environment,envMapIntensity:micro?.30:.42,side:THREE.DoubleSide
  });
  const pane=new THREE.Mesh(new THREE.PlaneGeometry(windowW+.002,windowH+.002),paneMat);
  pane.position.set(cx,dh/2,.0175);hinge.add(pane);
  // Dark secondary glazing, spaced behind the front pane, tints the real interior.
- const tint=new THREE.Mesh(new THREE.PlaneGeometry(windowW,windowH),new THREE.MeshBasicMaterial({color:0x030304,transparent:true,opacity:.73,depthWrite:false,side:THREE.DoubleSide}));
+ const tint=new THREE.Mesh(new THREE.PlaneGeometry(windowW,windowH),new THREE.MeshBasicMaterial({color:0x030304,transparent:true,opacity:micro?.96:.84,depthWrite:false,side:THREE.DoubleSide}));
  tint.position.set(cx,dh/2,-.012);hinge.add(tint);
  // Narrow polished outer strips catch highlights without a grey flat panel.
  const edgeMat=mat('#111114',.08,.65,{clearcoat:1,envMapIntensity:.7});
@@ -483,7 +483,7 @@ function init3d(){
  for(let z=.65;z<2.4;z+=.32)contact(.29,z,1.25,.95);
  const ring=new THREE.Mesh(new THREE.RingGeometry(2.7,2.715,180),new THREE.MeshBasicMaterial({color:0xd3d0c9,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(1.8,.006,1.2);scene.add(ring);
  for(let x=.3;x<2.7;x+=.34){const l=new THREE.PointLight(0xffd8ae,.32,1.15,2);l.position.set(x,1.39,.27);scene.add(l);lights.push(l)}
- for(let z=.45;z<1.2;z+=.22){const l=new THREE.PointLight(0xffd8ae,.32,1.15,2);l.position.set(.27,1.39,z);scene.add(l);lights.push(l)}
+ 
  const rim=new THREE.DirectionalLight(0xffffff,.55);rim.position.set(1.4,5,-5);scene.add(rim);
 
  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();

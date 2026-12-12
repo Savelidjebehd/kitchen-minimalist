@@ -69,8 +69,8 @@ function buildSpec(){
  P('upper',0,1.45,0,.35,2.25,.35,U);
  upper(0,.35,1.1125,'Угловой верхний шкаф',.33,true);
  for(let i=1;i<4;i++)upper(0,.6+i*.5125,.6+(i+1)*.5125,'Верхний шкаф '+(i+1),.33,false);
- upper(1,.35,1.2,'Боковой верхний шкаф',.33,false);
- P('led',.02,1.442,.24,2.65,1.45,.26,U);P('led',.24,1.442,.6,.26,1.45,1.2,U);
+ // No upper cabinet on the short run next to the appliance tower.
+ P('led',.02,1.442,.24,2.65,1.45,.26,U);
  // hood
  P('blk',2.75,1.45,0,3.55,1.52,.5);P('blk',3.02,1.52,0,3.28,2.5,.3);
  // rear decor: wood panel + slats and black inserts
