@@ -191,9 +191,9 @@ function wood(c){
  const cv=document.createElement('canvas');cv.width=cv.height=1024;
  const ctx=cv.getContext('2d'),im=ctx.createImageData(1024,1024),base=c.match(/[a-f0-9]{2}/gi).map(v=>parseInt(v,16));
  for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
- const warp=8*Math.sin(x*.009)+3*Math.sin(x*.025+y*.013)+17*Math.sin(x*.003+y*.004);
- const t=y+warp, grain=Math.sin(t*.21+2*Math.sin(t*.037))*.045+Math.sin(t*.73)*.022+Math.sin(t*1.83+x*.005)*.017;
- const broad=.11*Math.sin(t*.037)+.07*Math.sin(t*.071+x*.003);
+ const warp=3*Math.sin(x*.006135923)+1.4*Math.sin(x*.02454369+y*.012271846)+4*Math.sin(x*.012271846+y*.006135923);
+ const t=y+warp, grain=Math.sin(t*.2086214+2*Math.sin(t*.03681554))*.045+Math.sin(t*.73017485)*.022+Math.sin(t*1.828505+x*.006135923)*.017;
+ const broad=.065*Math.sin(t*.03681554)+.035*Math.sin(t*.07363108+x*.006135923);
  const pores=Math.pow(Math.max(0,Math.sin(t*2.7+x*.012)),16)*(.025+.065*R());
  const k=1+grain+broad-pores+(R()-.5)*.045, i=(y*1024+x)*4;
  for(let j=0;j<3;j++)im.data[i+j]=Math.min(255,base[j]*k+7);
@@ -309,10 +309,16 @@ function blocker(spec,i,e2=.002){
   for(let j=0;j<els.length;j++)if(j!==i)for(const b of bx)for(const c of poseBoxes(els[j],Math.max(els[j].open||0,els[j].t||0),parts,j))if(hit(b,c,e2))return els[j].lab;}
  return null}
 //SPEC-END
-function uv(g,b,gr,sc){const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
- for(let i=0;i<P.count;i++){const x=c[0]+P.getX(i),y=c[1]+P.getY(i),z=c[2]+P.getZ(i);let u,v;
-  if(Math.abs(N.getY(i))>.5){u=x;v=z}else if(Math.abs(N.getX(i))>.5){u=z;v=y}else{u=x;v=y}
-  U.setXY(i,(gr?v:u)/sc,(gr?u:v)/sc)}}
+// Continuous horizontal veneer coordinates. Use original box face normals,
+ // not bevel normals, to prevent diagonal UV seams on rounded panels.
+function uv(g,b,gr,sc){
+ const P=g.attributes.position,U=g.attributes.uv,c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
+ const face=new Int8Array(P.count);g.groups.forEach((group,i)=>{for(let j=group.start;j<group.start+group.count;j++)face[g.index.getX(j)]=i});
+ for(let i=0;i<P.count;i++){
+ const x=c[0]+P.getX(i),y=c[1]+P.getY(i),z=c[2]+P.getZ(i),f=face[i];
+ const u=f<2?z:x,v=f===2||f===3?z:y;
+ U.setXY(i,u/sc,v/sc);
+ }}
 function addM(geo,m,x,y,z,rx,rz){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;if(rz)o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;kit.add(o);return o}
 // Rounded solid geometry preserves original dimensions and collision envelopes.
 function roundedBox(w,h,d,r){
