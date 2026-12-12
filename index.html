@@ -726,12 +726,120 @@ function dressCounter(){
  turn(2.287,.157,1.035,[[.093,0],[.093,.012],[.089,.015],[0,.015]],oak);
 }
 
+// Canvas fallback for devices without WebGL. Rasterize the same animated meshes
+// with perspective-correct UVs and a depth buffer, only when content changes.
+function canvasRenderer(canvas){
+ const ctx=canvas.getContext('2d'),maps=new WeakMap(),V=new THREE.Vector3(),N=new THREE.Vector3();
+ const pv=new THREE.Matrix4(),clip=new THREE.Matrix4(),normal=new THREE.Matrix3();
+ let W,H,frameImage,depth,last='',stamp=0;
+ function setSize(w,h){
+  const k=Math.min(1.45,1700/w,1300/h);
+  W=canvas.width=Math.round(k*w);H=canvas.height=Math.round(k*h);
+  frameImage=ctx.createImageData(W,H);depth=new Float32Array(W*H);last='';
+ }
+ function pixels(t){
+  if(!t||!t.image||!t.image.width)return null;
+  if(!maps.has(t)){
+   const c=document.createElement('canvas'),x=c.getContext('2d');
+   c.width=t.image.width;c.height=t.image.height;x.drawImage(t.image,0,0);
+   maps.set(t,x.getImageData(0,0,c.width,c.height));
+  }
+  return maps.get(t);
+ }
+ function render(scene,camera){
+  const state=[...camera.position.toArray(),...camera.quaternion.toArray(),fr.c,up.c,topC,spC,
+   scene.userData.ledUniform.value,cache.mb?.image?.width,...spec.els.map(e=>e.t),...applianceDoors.map(e=>e.t)]
+   .map(a=>typeof a==='number'?a.toFixed(4):a).join('|');
+  if(last===state||performance.now()-stamp<34)return;
+  stamp=performance.now();last=state;
+  camera.updateMatrixWorld();kit.updateMatrixWorld();
+  pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  const rgba=frameImage.data,lit=scene.userData.ledUniform.value;
+  depth.fill(0);new Uint32Array(rgba.buffer).fill(0xffeeeeee);
+  // Project broad contact shadows and the orbit guide onto the ground.
+  ctx.fillStyle='#eee';ctx.fillRect(0,0,W,H);
+  function project(x,z){V.set(x,0,z).applyMatrix4(pv);return [(1+V.x)*W/2,(1-V.y)*H/2]}
+  ctx.beginPath();
+  for(let i=0;i<=180;i++){
+   const a=i*Math.PI/90;ctx.lineTo(...project(1.8+2.51*Math.cos(a),1.2+2.51*Math.sin(a)));
+  }
+  ctx.strokeStyle='#bbb';ctx.lineWidth=1.3;ctx.stroke();
+  ctx.save();ctx.filter='blur('+Math.max(3,H*.017)+'px)';ctx.fillStyle='#15100c45';ctx.beginPath();
+  for(const [x,z] of [[0,0],[3.6,0],[3.6,.59],[.59,.59],[.59,2.4],[0,2.4]])ctx.lineTo(...project(x,z));
+  ctx.closePath();ctx.fill();ctx.restore();rgba.set(ctx.getImageData(0,0,W,H).data);
+  kit.traverseVisible(o=>{
+   if(!o.isMesh)return;
+   const g=o.geometry,{position:p,uv,normal:n}=g.attributes,idx=g.index?.array;
+   if(!n||!uv)return;
+   clip.multiplyMatrices(pv,o.matrixWorld);normal.getNormalMatrix(o.matrixWorld);
+   const v=g.userData.screen||(g.userData.screen=new Float32Array(p.count*7));
+   const m=clip.elements;
+   for(let i=0;i<p.count;i++){
+    const j=i*7,x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const q=1/(m[3]*x+m[7]*y+m[11]*z+m[15]);
+    V.set(x,y,z).applyMatrix4(clip);
+    v[j]=(1+V.x)*W*.5;v[j+1]=(1-V.y)*H*.5;v[j+2]=q;
+    v[j+3]=uv.getX(i)*q;v[j+4]=uv.getY(i)*q;
+    N.fromBufferAttribute(n,i).applyMatrix3(normal).normalize();
+    v[j+5]=.75+.17*N.x+.25*N.y+.18*N.z;
+    v[j+6]=V.set(x,y,z).applyMatrix4(o.matrixWorld).y*q;
+   }
+   const multi=Array.isArray(o.material);
+   for(const group of multi?g.groups:[{start:0,count:idx?idx.length:p.count}]){
+    const material=multi?o.material[group.materialIndex]:o.material;
+    const t=material.map,im=pixels(t),color=material.color.clone();
+    if([MT.upper,MT.front,MT.splash,MT.splashReturn,MT.top].includes(material))color.convertLinearToSRGB();
+    const stone=material===MT.splash||material===MT.splashReturn;
+    const light=material===MT.led&&lit,metal=material.metalness>.45;
+    const red=light?255:color.r*255,green=light?212:color.g*255,blue=light?149:color.b*255;
+    for(let i=group.start;i<group.start+group.count;i+=3){
+     const a=7*(idx?idx[i]:i),b=7*(idx?idx[i+1]:i+1),c=7*(idx?idx[i+2]:i+2);
+     const x=v[a],y=v[a+1],bx=v[b]-x,by=v[b+1]-y,cx=v[c]-x,cy=v[c+1]-y;
+     const det=bx*cy-cx*by;
+     if(det>=-.00001||Math.min(v[a+2],v[b+2],v[c+2])<=0)continue;
+     const l=Math.max(0,Math.ceil(Math.min(x,v[b],v[c]))),r=Math.min(W-1,Math.floor(Math.max(x,v[b],v[c])));
+     const top=Math.max(0,Math.ceil(Math.min(y,v[b+1],v[c+1]))),end=Math.min(H-1,Math.floor(Math.max(y,v[b+1],v[c+1])));
+     for(let j=top;j<=end;j++)for(let k=l;k<=r;k++){
+      const B=((k-x)*cy-(j-y)*cx)/det,C=((j-y)*bx-(k-x)*by)/det,A=1-B-C;
+      if(A<-.00001||B<-.00001||C<-.00001)continue;
+      const q=A*v[a+2]+B*v[b+2]+C*v[c+2],id=j*W+k;
+      if(q<=depth[id])continue;
+      let R=red,G=green,D=blue;
+      if(im){
+       const u=(A*v[a+3]+B*v[b+3]+C*v[c+3])/q*t.repeat.x;
+       const w=-(A*v[a+4]+B*v[b+4]+C*v[c+4])/q*t.repeat.y;
+       const off=4*(Math.floor((u-Math.floor(u))*im.width)+im.width*Math.floor((w-Math.floor(w))*im.height));
+       if(im.data[off+3]<64)continue;
+       R=im.data[off];G=im.data[off+1];D=im.data[off+2];
+      }
+      const h=(A*v[a+6]+B*v[b+6]+C*v[c+6])/q;
+      const f=A*v[a+5]+B*v[b+5]+C*v[c+5];
+      const glow=stone&&lit&&h<1.45?Math.exp((h-1.45)*9)*49:0;
+      const specular=metal?Math.max(0,Math.sin(h*21+f*10))*18:0;
+      const shade=f*(.78+.22*Math.min(1,h/2.5))*(stone?.82:1);
+      rgba[4*id]=R*shade+glow+specular;rgba[4*id+1]=G*shade+glow*.73+specular;
+      rgba[4*id+2]=D*shade+glow*.43+specular;depth[id]=q;
+     }
+    }
+   }
+  });
+  ctx.putImageData(frameImage,0,0);
+ }
+ return {domElement:canvas,setSize,render,capabilities:{getMaxAnisotropy:()=>1}};
+}
+
 function init3d(){
  const canvas=$('#scene');scene=new THREE.Scene();scene.background=new THREE.Color('#eeeeee');scene.fog=new THREE.Fog('#eeeeee',12,45);
  camera=new THREE.PerspectiveCamera(34,1,.1,100);
- renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});textureLoader=new THREE.TextureLoader();
+ textureLoader=new THREE.TextureLoader();
+ const options={antialias:true,alpha:false,powerPreference:'high-performance'};
+ const context=canvas.getContext('webgl2',options)||canvas.getContext('webgl',options);
+ if(!context)renderer=canvasRenderer(canvas);
+ else{
+ renderer=new THREE.WebGLRenderer({canvas,context,...options});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.9));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;
  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
+ }
  controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.dampingFactor=.07;controls.target.set(1.88,1.15,1.15);controls.minDistance=2.55;controls.maxDistance=9.5;controls.maxPolarAngle=Math.PI/2.03;
  scene.add(new THREE.AmbientLight(0xfbf6ec,.12));scene.add(new THREE.HemisphereLight(0xfffaf1,0xa69c95,.62));
  const key=new THREE.DirectionalLight(0xfff5e8,1.62);key.position.set(4.6,6.4,5.8);key.castShadow=true;key.shadow.mapSize.setScalar(window.innerWidth<=760?1024:2048);key.shadow.bias=-.000045;key.shadow.normalBias=.0008;key.shadow.radius=3.5;key.shadow.autoUpdate=true;
@@ -740,6 +848,7 @@ function init3d(){
  const warm=new THREE.PointLight(0xfff1df,.24,16,2);warm.position.set(1.8,3.3,2.2);scene.add(warm);
  const back=new THREE.DirectionalLight(0xfff8f1,.12);back.position.set(-5,4,-4);scene.add(back);
  // Studio reflection environment: real view-dependent PBR reflections, not painted highlights.
+ if(context){
  const studio=new THREE.Scene();studio.background=new THREE.Color(0x303236);
  function softbox(w,h,x,y,z,power){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(power,power,power),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);studio.add(m)}
  softbox(3.5,5,-3,3,5,1.55);softbox(1.2,4,5,2,2,1.2);softbox(5,2,0,5,-2,1.1);softbox(1,3,-4,1,-3,.65);softbox(.55,3.5,3,1,6,1.3);
@@ -748,6 +857,7 @@ function init3d(){
  function reflectionPanel(w,h,x,y,z,power){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(power,power,power),side:THREE.DoubleSide}));p.position.set(x,y,z);p.lookAt(0,0,0);glassStudio.add(p)}
  reflectionPanel(1.05,4.2,4,1.8,2.4,5.0);reflectionPanel(2.2,1.5,4,-1.7,0,1.8);reflectionPanel(.28,3.8,5,0,-1.8,4.0);reflectionPanel(2.4,.55,2.8,4,3,3.8);reflectionPanel(.45,3.4,4,1.7,-2.8,3.0);reflectionPanel(.8,2.7,-3.5,1.5,4,1.5);
  scene.userData.glassEnv=pmrem.fromScene(glassStudio,.01).texture;pmrem.dispose();
+ }
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.ShadowMaterial({color:0x544e49,opacity:.075,transparent:true,depthWrite:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;floor.receiveShadow=true;scene.add(floor);
  const ao=document.createElement('canvas');ao.width=ao.height=256;const ac=ao.getContext('2d'),grad=ac.createRadialGradient(128,128,12,128,128,128);grad.addColorStop(0,'rgba(28,24,21,.48)');grad.addColorStop(.55,'rgba(28,24,21,.22)');grad.addColorStop(1,'rgba(28,24,21,0)');ac.fillStyle=grad;ac.fillRect(0,0,256,256);
  const shadowTex=new THREE.CanvasTexture(ao);function contact(x,z,w,d){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));o.rotation.x=-Math.PI/2;o.position.set(x,-.009,z);scene.add(o)}
