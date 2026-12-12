@@ -62,7 +62,7 @@ function buildSpec(){
  door(1,1.2,1.8,.11,.748,'Морозильная камера');
  door(1,1.2,1.8,.751,2.073,'Холодильник');
  door(1,1.2,1.8,2.076,2.49,'Шкаф над холодильником');
- for(const e of els.slice(-3,-1)){e.ang=110*Math.PI/180;}
+ for(const e of els.slice(-3,-1)){e.ang=110*Math.PI/180;e.hinge=[.64,1.2];e.o=e.hinge;}
  // Door liners, seals and integrated dark handles follow the existing door groups.
  for(const e of els.slice(-3,-1)){
  const idx=els.indexOf(e),p=parts.find(p=>p.e===idx&&p.m==='front'),y0=p.b[1],y1=p.b[4];
@@ -111,7 +111,8 @@ function buildSpec(){
  };
  // Closed blind corner, with matching facade and no decorative open shelf.
  // Open shelf niche with continuous backsplash, closed side and matching grey plinth.
- P('upper',.018,1.45,.018,.036,2.25,.33,U);
+ P('upper',.018,1.45,.018,.036,2.25,.35,U);
+ P('upper',.036,1.475,.018,.332,2.232,.036,U);
  P('upper',.036,1.475,.018,.35,1.493,.35,U);
  P('upper',.036,1.84,.018,.35,1.858,.35,U);
  P('upper',.036,2.232,.018,.35,2.25,.35,U);
