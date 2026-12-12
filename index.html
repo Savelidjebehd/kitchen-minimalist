@@ -132,7 +132,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 
 <header>
   <button class="home-link" type="button" aria-label="Вернуть исходный ракурс"><span class="back-arrow" aria-hidden="true">←</span><span class="back-label"> Общий вид</span></button>
-  <div class="brand"><span>КУХОННЫЕ ПРОСТРАНСТВА</span>KITCHEN MINIMALIST</div>
+  
 </header>
 <main>
   <div class="layout">
@@ -301,7 +301,12 @@ function buildSpec(){
  for(const u of [u0-.009,u1])Q(1,'fridgeRail',u,y-.009,z0,u+.009,y,z1);
  };
  for(let i=0;i<3;i++)fridgeDrawer(1.30,1.751,.16+i*.185,.159,'Ящик морозилки '+(i+1),'Морозильная камера');
- fridgeDrawer(1.34,1.745,.778,.196,'Ящик для овощей','Холодильник');
+ // Full-width stationary crisper, with a recessed front to clear door storage.
+ Q(1,'fridgeWhite',1.239,.778,.065,1.761,.795,.455);
+ for(const u of [1.239,1.749])Q(1,'fridgeBin',u,.795,.065,u+.012,.974,.455);
+ Q(1,'fridgeBin',1.251,.795,.065,1.749,.974,.077);
+ Q(1,'fridgeBin',1.239,.795,.443,1.761,.974,.455);
+ Q(1,'fridgeWhite',1.239,.958,.439,1.761,.974,.459);
  Q(1,'fridgeWhite',1.245,1.985,.12,1.755,2.025,.30);
  Q(1,'fridgeLight',1.29,1.981,.145,1.71,1.986,.275);
  Q(1,'front',1.2,2.07,0,1.8,2.09,.57);
@@ -532,7 +537,7 @@ function customAppliances(){
 
 function loadAppliances(){} // All visible appliances are native, no accessory imports.
 function init3d(){
- const canvas=$('#scene');scene=new THREE.Scene();scene.background=new THREE.Color('#eeeeee');scene.fog=null;
+ const canvas=$('#scene');scene=new THREE.Scene();scene.background=new THREE.Color('#eeeeee');scene.fog=new THREE.Fog('#eeeeee',12,45);
  camera=new THREE.PerspectiveCamera(34,1,.1,100);
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});textureLoader=new THREE.TextureLoader();
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.9));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;
@@ -553,12 +558,12 @@ function init3d(){
  function reflectionPanel(w,h,x,y,z,power){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(power,power,power),side:THREE.DoubleSide}));p.position.set(x,y,z);p.lookAt(0,0,0);glassStudio.add(p)}
  reflectionPanel(1.05,4.2,4,1.8,2.4,5.0);reflectionPanel(2.2,1.5,4,-1.7,0,1.8);reflectionPanel(.28,3.8,5,0,-1.8,4.0);reflectionPanel(2.4,.55,2.8,4,3,3.8);reflectionPanel(.45,3.4,4,1.7,-2.8,3.0);reflectionPanel(.8,2.7,-3.5,1.5,4,1.5);
  scene.userData.glassEnv=pmrem.fromScene(glassStudio,.01).texture;pmrem.dispose();
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0xe9e9e9,roughness:.83,metalness:0,envMapIntensity:.36}));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;floor.receiveShadow=true;scene.add(floor);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.ShadowMaterial({color:0x444444,opacity:.22,transparent:true,depthWrite:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;floor.receiveShadow=true;scene.add(floor);
  const ao=document.createElement('canvas');ao.width=ao.height=256;const ac=ao.getContext('2d'),grad=ac.createRadialGradient(128,128,12,128,128,128);grad.addColorStop(0,'rgba(28,24,21,.48)');grad.addColorStop(.55,'rgba(28,24,21,.22)');grad.addColorStop(1,'rgba(28,24,21,0)');ac.fillStyle=grad;ac.fillRect(0,0,256,256);
  const shadowTex=new THREE.CanvasTexture(ao);function contact(x,z,w,d){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));o.rotation.x=-Math.PI/2;o.position.set(x,-.009,z);scene.add(o)}
  for(let x=.25;x<3.6;x+=.32)contact(x,.29,.95,1.25);
  for(let z=.65;z<2.4;z+=.32)contact(.29,z,1.25,.95);
- const ring=new THREE.Mesh(new THREE.RingGeometry(2.7,2.715,180),new THREE.MeshBasicMaterial({color:0xd3d0c9,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(1.8,.006,1.2);scene.add(ring);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(2.7,2.726,240),new THREE.MeshBasicMaterial({color:0x929292,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));ring.rotation.x=-Math.PI/2;ring.position.set(1.8,.006,1.2);scene.add(ring);
  for(let x=.3;x<2.7;x+=.34){const l=new THREE.PointLight(0xffd8ae,.32,1.15,2);l.position.set(x,1.39,.27);scene.add(l);lights.push(l)}
  
  const rim=new THREE.DirectionalLight(0xffffff,.55);rim.position.set(1.4,5,-5);scene.add(rim);

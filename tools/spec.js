@@ -54,7 +54,12 @@ function buildSpec(){
  for(const u of [u0-.009,u1])Q(1,'fridgeRail',u,y-.009,z0,u+.009,y,z1);
  };
  for(let i=0;i<3;i++)fridgeDrawer(1.30,1.751,.16+i*.185,.159,'Ящик морозилки '+(i+1),'Морозильная камера');
- fridgeDrawer(1.34,1.745,.778,.196,'Ящик для овощей','Холодильник');
+ // Full-width stationary crisper, with a recessed front to clear door storage.
+ Q(1,'fridgeWhite',1.239,.778,.065,1.761,.795,.455);
+ for(const u of [1.239,1.749])Q(1,'fridgeBin',u,.795,.065,u+.012,.974,.455);
+ Q(1,'fridgeBin',1.251,.795,.065,1.749,.974,.077);
+ Q(1,'fridgeBin',1.239,.795,.443,1.761,.974,.455);
+ Q(1,'fridgeWhite',1.239,.958,.439,1.761,.974,.459);
  Q(1,'fridgeWhite',1.245,1.985,.12,1.755,2.025,.30);
  Q(1,'fridgeLight',1.29,1.981,.145,1.71,1.986,.275);
  Q(1,'front',1.2,2.07,0,1.8,2.09,.57);
