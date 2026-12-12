@@ -143,7 +143,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
       </div>
     </section>
     <aside class="panel">
-      <div class="panel-head"><button type="button" class="mobile-sheet-toggle" aria-expanded="true"><span class="sheet-label">Материалы и настройки</span><span class="sheet-action">Свернуть ▾</span><span class="sheet-chevron" aria-hidden="true">⌃</span></button><h2>Настройте свою кухню</h2><p class="sub">Реалистичные материалы, мягкий свет и премиальная подача в стиле Kitchen Minimalist</p></div>
+      <div class="panel-head"><button type="button" class="mobile-sheet-toggle" aria-expanded="true"><span class="sheet-label">Материалы и настройки</span><span class="sheet-action">Свернуть ▾</span><span class="sheet-chevron" aria-hidden="true">⌃</span></button><h2>Настройте свою кухню</h2><p class="sub">Реалистичные материалы, мягкий свет и премиальная подача</p></div>
       <div class="panel-content">
         <p class="sub">Выберите материалы и оттенки, чтобы адаптировать внешний вид модели. Панель увеличена, чтобы вся настройка читалась легче и выглядела ближе к референсу.</p>
         <div class="group">
@@ -455,39 +455,10 @@ function toggle(e){cancelTapGuide();
  if(!e.open){const bl=blocker(spec,spec.els.indexOf(e));if(bl){toast('«'+e.lab+'» не откроется: мешает «'+bl+'». Сначала закройте его.');return}}
  e.open=e.open?0:1}
 function frame(){applianceDoors.forEach(e=>{e.t+=(e.open-e.t)*.16;if(e.micro)e.hinge.rotation.y=-Math.PI*.52*e.t;else e.hinge.rotation.x=Math.PI*.48*e.t});spec&&spec.els.forEach(e=>{const d=e.open-e.t;if(Math.abs(d)<.002)e.t=e.open;else e.t+=d*.16;
- if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t});updateFridgeHinges()}
+ if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t})}
 
-const applianceDoors=[];const hingeHardware=[];
+const applianceDoors=[];
 
-function addFridgeHinges(){
- const steel=mat('#a3a6a8',.29,.72), dark=mat('#55595c',.4,.55);
- const boxGeo=new THREE.BoxGeometry(.024,.045,.045), armGeo=new THREE.CylinderGeometry(.009,.009,1,12), pinGeo=new THREE.CylinderGeometry(.014,.014,.052,16);
- for(const e of spec.els.filter(e=>['Холодильник','Морозильная камера'].includes(e.lab))){
- const p=spec.parts.find(p=>p.e===spec.els.indexOf(e)&&p.m==='front');
- for(const y of [p.b[1]+.09,p.b[4]-.09]){
- const fixed=new THREE.Vector3(.548,y,1.228),local=new THREE.Vector3(.59-e.o[0],y,1.247-e.o[1]);
- const plate=new THREE.Mesh(boxGeo,steel);plate.position.copy(fixed);kit.add(plate);
- const leaf=new THREE.Mesh(boxGeo,steel);leaf.position.copy(local);e.g.add(leaf);leaf.userData.el=e;
- const pin=new THREE.Mesh(pinGeo,dark);pin.position.set(e.o[0],y,e.o[1]);kit.add(pin);
- const arm=new THREE.Mesh(armGeo,steel);kit.add(arm);arm.castShadow=true;
- // Hardware is not a click target: it must not block facade picking.
- for(const m of [plate,pin,arm])m.raycast=()=>{};
- hingeHardware.push({e,fixed,local,arm});
- }
- }
- updateFridgeHinges();
-}
-function updateFridgeHinges(){
- for(const h of hingeHardware){
- const a=h.e.g.rotation.y,c=Math.cos(a),s=Math.sin(a),l=h.local;
- const end=new THREE.Vector3(h.e.o[0]+c*l.x+s*l.z,l.y,h.e.o[1]-s*l.x+c*l.z);
- const delta=end.clone().sub(h.fixed);
- h.arm.position.copy(h.fixed).addScaledVector(delta,.5);
- h.arm.scale.y=Math.max(.001,delta.length());
- h.arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
- h.arm.visible=h.e.t>.015;
- }
-}
 let tapGuideTimer, tapGuideUsed=false;
 function showTapGuide(){
  if(tapGuideUsed)return;
@@ -611,7 +582,6 @@ function init3d(){
 
  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
  build();
- addFridgeHinges();
  customAppliances();
  loadAppliances();
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='repeating-linear-gradient(0deg,transparent 0px,rgba(0,0,0,.13) 1px,transparent 3px,rgba(255,255,255,.09) 5px)';});
