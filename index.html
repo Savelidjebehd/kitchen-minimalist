@@ -629,15 +629,43 @@ function init3d(){
  for(let x=.25;x<3.6;x+=.32)contact(x,.29,.95,1.25);
  for(let z=.65;z<2.4;z+=.32)contact(.29,z,1.25,.95);
  const ring=new THREE.Mesh(new THREE.RingGeometry(2.7,2.726,240),new THREE.MeshBasicMaterial({color:0x929292,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));ring.rotation.x=-Math.PI/2;ring.position.set(1.8,.006,1.2);scene.add(ring);
- // Continuous diffuse linear LED wash, without separate specular hotspots.
- const wash=document.createElement('canvas');wash.width=256;wash.height=128;const wc=wash.getContext('2d');
- const gradW=wc.createLinearGradient(0,0,0,128);gradW.addColorStop(0,'rgba(255,215,145,.65)');gradW.addColorStop(.24,'rgba(255,210,135,.33)');gradW.addColorStop(1,'rgba(255,210,135,0)');wc.fillStyle=gradW;wc.fillRect(0,0,256,128);
- const wt=new THREE.CanvasTexture(wash);const wm=new THREE.MeshBasicMaterial({map:wt,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
- const wallWash=new THREE.Mesh(new THREE.PlaneGeometry(2.63,.55),wm);wallWash.position.set(1.335,1.175,.021);scene.add(wallWash);glows.push(wallWash);
- const down=document.createElement('canvas');down.width=256;down.height=128;const dc=down.getContext('2d');const dg=dc.createLinearGradient(0,0,0,128);dg.addColorStop(0,'rgba(255,213,147,0)');dg.addColorStop(.5,'rgba(255,213,147,.20)');dg.addColorStop(1,'rgba(255,213,147,0)');dc.fillStyle=dg;dc.fillRect(0,0,256,128);
- const workWash=new THREE.Mesh(new THREE.PlaneGeometry(2.63,.60),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(down),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));workWash.rotation.x=-Math.PI/2;workWash.position.set(1.335,.902,.30);scene.add(workWash);glows.push(workWash);
+ // Integrated light from a finite linear emitter. No overlay meshes on stone.
  const strip=new THREE.Mesh(new THREE.BoxGeometry(2.63,.003,.012),new THREE.MeshBasicMaterial({color:0xffe6b5,toneMapped:false}));strip.position.set(1.335,1.440,.25);scene.add(strip);glows.push(strip);
- 
+ // Closely spaced low-energy emitters approximate the diffuse irradiance of a continuous strip.
+ // The custom physical-material shader integrates the strip analytically via quadrature,
+ // applying illumination to the actual material instead of adding a translucent surface.
+ const ledUniform={value:1};
+ function installLinearLED(material){
+ if(!material||material.userData.linearLED)return;
+ material.userData.linearLED=true;
+ material.onBeforeCompile=shader=>{
+ shader.uniforms.ledEnabled=ledUniform;
+ shader.vertexShader='varying vec3 vLedWorld;\n'+shader.vertexShader;
+ shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vLedWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
+ shader.fragmentShader='uniform float ledEnabled; varying vec3 vLedWorld;\n'+shader.fragmentShader;
+ shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+ if(ledEnabled>0.0 && vLedWorld.y<1.447 && vLedWorld.y>0.05){
+ vec3 E=vec3(0.0);
+ for(int j=0;j<20;j++){
+ float sx=0.025+(float(j)+0.5)*2.62/20.0;
+ vec3 L=vec3(sx,1.441,0.25)-vLedWorld;
+ float r2=max(dot(L,L),0.0025);
+ vec3 dir=L*inversesqrt(r2);
+ vec3 viewDir=(viewMatrix*vec4(dir,0.0)).xyz;
+ float incidence=max(dot(normal,viewDir),0.0);
+ float emission=max(dir.y,0.0);
+ E+=vec3(1.0,0.72,0.42)*(0.105*incidence*emission/r2);
+ }
+ reflectedLight.directDiffuse+=ledEnabled*E*BRDF_Diffuse_Lambert(material.diffuseColor);
+ }
+ `);
+ };
+ material.customProgramCacheKey=()=> 'finite-linear-led-v1';
+ material.needsUpdate=true;
+ }
+ // Install after construction, including metal fixtures and appliance surfaces.
+ scene.userData.installLinearLED=installLinearLED;
+ scene.userData.ledUniform=ledUniform;
  const rim=new THREE.DirectionalLight(0xffffff,.55);rim.position.set(1.4,5,-5);scene.add(rim);
 
  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
@@ -645,6 +673,7 @@ function init3d(){
  addEndHinges();
  customAppliances();
  loadAppliances();
+ kit.traverse(o=>{if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials)if(m&&m.isMeshPhysicalMaterial&&m!==MT.led)scene.userData.installLinearLED(m)}});
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='repeating-linear-gradient(0deg,transparent 0px,rgba(0,0,0,.13) 1px,transparent 3px,rgba(255,255,255,.09) 5px)';});
  camera.position.set(5.08,2.55,5.65);resize();
  controls.update();
@@ -664,7 +693,7 @@ function wire(){
  pickSw('#fronts',b=>fr={c:b.dataset.color,w:b.dataset.wood==='1'});
  pickSw('#uppers',b=>up={c:b.dataset.color,w:b.dataset.wood==='1'});
  pickSw('#tops',b=>topC=b.dataset.color);pickSw('#backsplashes',b=>spC=b.dataset.color);
- $('#lighting').addEventListener('click',()=>{const b=$('#lighting'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.textContent=on?'Подсветка включена':'Подсветка выключена';lights.forEach(l=>l.visible=on);glows.forEach(g=>g.visible=on);MT.led.emissiveIntensity=on?2.1:0;});
+ $('#lighting').addEventListener('click',()=>{const b=$('#lighting'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.textContent=on?'Подсветка включена':'Подсветка выключена';lights.forEach(l=>l.visible=on);glows.forEach(g=>g.visible=on);MT.led.emissiveIntensity=on?2.1:0;scene.userData.ledUniform.value=on?1:0;});
  $('#closeDrawers').addEventListener('click',()=>{if(spec)spec.els.forEach(e=>e.open=0);applianceDoors.forEach(e=>e.open=0)});
  $('.home-link').addEventListener('click',()=>{camera.position.set(5.08,2.55,5.65);controls.target.set(1.78,1.12,1.12);controls.update()});
  $('#request').addEventListener('click',()=>$('#modal').classList.add('open'));$('#cancel').addEventListener('click',()=>$('#modal').classList.remove('open'));
