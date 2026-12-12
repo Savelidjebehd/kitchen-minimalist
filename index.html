@@ -377,8 +377,46 @@ function build(){
 function toggle(e){
  if(!e.open){const bl=blocker(spec,spec.els.indexOf(e));if(bl){toast('«'+e.lab+'» не откроется: мешает «'+bl+'». Сначала закройте его.');return}}
  e.open=e.open?0:1}
-function frame(){spec&&spec.els.forEach(e=>{const d=e.open-e.t;if(Math.abs(d)<.002)e.t=e.open;else e.t+=d*.16;
+function frame(){applianceDoors.forEach(e=>{e.t+=(e.open-e.t)*.16;if(e.micro)e.hinge.rotation.y=-Math.PI*.52*e.t;else e.hinge.rotation.x=Math.PI*.48*e.t});spec&&spec.els.forEach(e=>{const d=e.open-e.t;if(Math.abs(d)<.002)e.t=e.open;else e.t+=d*.16;
  if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t})}
+
+const applianceDoors=[];
+function customAppliances(){
+ const black=mat('#101114',.24,.35,{clearcoat:.65,clearcoatRoughness:.09,envMapIntensity:1.05});
+ const glass=mat('#101217',.085,.15,{clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.65});
+ const metal=mat('#34363a',.25,.78,{envMapIntensity:1.05});
+ const cavity=mat('#202226',.6,.18),rack=mat('#85888a',.3,.8);
+ const glow=mat('#111315',.35,0,{emissive:'#c9dfd9',emissiveIntensity:.65});
+ function box(parent,w,h,d,x,y,z,m,r=.002){const o=new THREE.Mesh(roundedBox(w,h,d,r),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+ function appliance(name,bottom,height,micro){
+ kit.traverse(o=>{if(o.userData.appliance===name)o.visible=false});
+ const root=new THREE.Group();root.position.set(.602,bottom,2.1);root.rotation.y=Math.PI/2;kit.add(root);
+ const w=.562,h=height,depth=.49,control=micro?.065:.105,dh=h-control-.009;
+ box(root,w,.024,depth,0,.012,-depth/2,cavity);
+ box(root,w,.018,depth,0,h-.009,-depth/2,black);
+ for(const x of [-w/2+.011,w/2-.011])box(root,.022,h-.04,depth,x,h/2,-depth/2,cavity);
+ box(root,w-.04,h-.04,.022,0,h/2,-depth+.011,cavity);
+ box(root,w-.014,control,.043,0,h-control/2,.016,black);
+ const display=document.createElement('canvas');display.width=512;display.height=128;const ctx=display.getContext('2d');ctx.fillStyle='#080a0c';ctx.fillRect(0,0,512,128);ctx.font='42px monospace';ctx.textAlign='center';ctx.fillStyle='#bdd5ce';ctx.fillText('12:00',256,78);const dt=tex(display);const dm=new THREE.MeshBasicMaterial({map:dt});const d=new THREE.Mesh(new THREE.PlaneGeometry(.135,.034),dm);d.position.set(0,h-control/2,.039);root.add(d);
+ for(const x of [-.205,.205]){const k=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.016,40),metal);k.rotation.x=Math.PI/2;k.position.set(x,h-control/2,.046);root.add(k)}
+ if(micro){const plate=new THREE.Mesh(new THREE.CylinderGeometry(.155,.155,.009,64),rack);plate.position.set(0,.039,-.24);root.add(plate)}
+ else for(const y of [.13,.25,.37]){for(let i=0;i<13;i++)box(root,.003,.004,.36,-.21+i*.035,y,-.235,rack,.0005);for(const z of [-.41,-.06])box(root,.44,.005,.006,0,y,z,rack,.001)}
+ const hinge=new THREE.Group();root.add(hinge);hinge.position.set(micro?-w/2+.005:0,.009,.029);
+ const cx=micro?w/2-.005:0;
+ const door=box(hinge,w-.01,dh,.032,cx,dh/2,0,black);
+ const face=box(hinge,w-.035,dh-.034,.009,cx,dh/2,.019,glass);
+ const handle=box(hinge,micro?.025:.44,micro?dh-.075:.023,.035,micro?cx+w/2-.047:cx,micro?dh/2:dh-.051,.047,metal);
+ const item={hinge,micro,open:0,t:0};applianceDoors.push(item);hinge.traverse(o=>{if(o.isMesh)o.userData.applianceDoor=item});
+ }
+ appliance('microwave',1.472,.376,true);appliance('oven',.867,.586,false);
+ // Keep the original hood canopy and create the tall black chimney above it.
+ kit.traverse(o=>{if(o.userData.appliance==='hood')o.visible=false});
+ box(kit,.80,.075,.49,3.15,1.488,.255,black);
+ box(kit,.34,.97,.29,3.15,2.01,.165,black);
+ box(kit,.32,.94,.005,3.15,2.01,.313,glass);
+ for(let i=0;i<5;i++)box(kit,.009,.004,.003,3.06+i*.045,1.49,.501,glow,.0005);
+}
+
 function loadAppliances(){
  if(THREE.GLTFLoader){
  const loader=new THREE.GLTFLoader();loader.load('/assets/drip-coffee-maker.glb',gltf=>{
@@ -387,11 +425,7 @@ function loadAppliances(){
  }
  if(!THREE.FBXLoader)return;
  const configs=[
- {name:'sink',w:.66,h:.28,d:.49,x:1.65,y:.904,z:.31,rot:0,rx:-Math.PI/2,anchor:'top'},
- {name:'hob',w:.60,h:.065,d:.52,x:3.15,y:.909,z:.31,rot:0,rx:0,anchor:'top'},
- {name:'microwave',w:.564,h:.376,d:.55,x:.605,y:1.472,z:2.10,rot:Math.PI/2,rx:-Math.PI/2,anchor:'front'},
- {name:'oven',w:.564,h:.586,d:.56,x:.605,y:.867,z:2.10,rot:Math.PI/2,rx:-Math.PI/2,anchor:'front'},
- {name:'hood',w:.80,h:1.05,d:.50,x:3.15,y:1.45,z:.018,rot:0,rx:-Math.PI/2,anchor:'back'}
+ {name:'hob',w:.60,h:.065,d:.52,x:3.15,y:.909,z:.31,rot:0,rx:0,anchor:'top'}
  ];
  function convert(m,name){
  if(!m)return MT.blk;
@@ -456,6 +490,7 @@ function init3d(){
 
  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
  build();
+ customAppliances();
  loadAppliances();
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='url('+wood(b.dataset.color).image.toDataURL()+')';b.style.backgroundSize='cover'});
  camera.position.set(5.08,2.55,5.65);resize();
@@ -469,7 +504,7 @@ function init3d(){
 function pick(e){
  const r=$('#scene').getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;
  raycaster.setFromCamera(mouse,camera);const h=raycaster.intersectObjects(kit.children,true).find(h=>h.object.visible);
- if(h&&h.object.userData.el)toggle(h.object.userData.el)}
+ if(h&&h.object.userData.applianceDoor){const d=h.object.userData.applianceDoor;d.open=d.open?0:1;return}if(h&&h.object.userData.el)toggle(h.object.userData.el)}
 function resize(){if(!renderer)return;const w=$('#scene').clientWidth,h=$('#scene').clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();const pw=window.innerWidth>760?($('.panel').offsetWidth||700):0;if(w>760){camera.setViewOffset(w,h,Math.round(pw*.56),0,w,h)}const usable=w>760?w-pw*.98:w;camera.fov=Math.max(31,2*Math.atan(Math.tan(15.5*Math.PI/180)*Math.max(1,h*1.12/usable))*180/Math.PI);camera.updateProjectionMatrix()}
 function pickSw(sel,fn){$(sel).addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;fn(b);$$(sel+' button').forEach(x=>x.classList.toggle('active',x===b));applyColor()})}
 function wire(){
@@ -477,7 +512,7 @@ function wire(){
  pickSw('#uppers',b=>up={c:b.dataset.color,w:b.dataset.wood==='1'});
  pickSw('#tops',b=>topC=b.dataset.color);pickSw('#backsplashes',b=>spC=b.dataset.color);
  $('#lighting').addEventListener('click',()=>{const b=$('#lighting'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.textContent=on?'Подсветка включена':'Подсветка выключена';lights.forEach(l=>l.visible=on);glows.forEach(g=>g.visible=on);MT.led.emissiveIntensity=on?2.1:0;});
- $('#closeDrawers').addEventListener('click',()=>spec&&spec.els.forEach(e=>e.open=0));
+ $('#closeDrawers').addEventListener('click',()=>{if(spec)spec.els.forEach(e=>e.open=0);applianceDoors.forEach(e=>e.open=0)});
  $('.home-link').addEventListener('click',()=>{camera.position.set(5.08,2.55,5.65);controls.target.set(1.78,1.12,1.12);controls.update()});
  $('#request').addEventListener('click',()=>$('#modal').classList.add('open'));$('#cancel').addEventListener('click',()=>$('#modal').classList.remove('open'));
  $('#copyRequest').addEventListener('click',async()=>{
