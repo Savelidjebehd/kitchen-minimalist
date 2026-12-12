@@ -172,7 +172,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
           <div class="choice-row" id="tops">
             <button class="choice" data-color="#292929">Чёрный камень</button>
             <button class="choice active" data-color="#171717">Чёрный мрамор</button>
-            <button class="choice" data-color="#d9d5cb">Светлый камень</button>
+            <button class="choice" data-color="#d9d5cb">Белый мрамор</button>
           </div>
         </div>
         <div class="group">
@@ -242,12 +242,14 @@ function graniteTexture(){
 }
 function whiteStoneTexture(){
  if(cache.whiteVeined)return cache.whiteVeined;
- const [cv,x]=cvs('#e8e7e4');const n=cv.width;let seed=7139;
+ const [cv,x]=cvs('#f6f5f2');const n=cv.width;let seed=7139;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(let i=0;i<1400;i++){const r=8+rand()*42,px=rand()*n,py=rand()*n;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(125,132,137,.035)');g.addColorStop(1,'rgba(125,132,137,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}
- const vein=(points,width,color,blur)=>{x.beginPath();x.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))x.lineTo(p[0],p[1]);x.lineWidth=width;x.lineJoin='round';x.lineCap='round';x.strokeStyle=color;x.shadowColor=color;x.shadowBlur=blur;x.stroke();x.shadowBlur=0;};
- for(let j=0;j<5;j++){let y=-170+j*165+rand()*45;const pts=[];for(let i=0;i<=34;i++){const px=-28+i*17;y+=9+(rand()-.5)*25;pts.push([px,y])}vein(pts,12,'rgba(117,123,128,.18)',9);vein(pts,3.8,'rgba(91,98,105,.43)',2);vein(pts,1.1,'rgba(69,76,83,.55)',0);
- for(const k of [8,17,25]){let [bx,by]=pts[k];const branch=[[bx,by]];for(let i=0;i<8;i++){bx+=10+rand()*9;by-=5+rand()*13;branch.push([bx,by])}vein(branch,1.2,'rgba(111,118,124,.35)',1);}
+ for(let i=0;i<950;i++){const r=12+rand()*65,px=rand()*n,py=rand()*n;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(155,154,149,.045)');g.addColorStop(1,'rgba(155,154,149,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}
+ function stroke(pts,w,col,blur=0){x.beginPath();x.moveTo(...pts[0]);for(const p of pts.slice(1))x.lineTo(...p);x.strokeStyle=col;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';x.shadowColor=col;x.shadowBlur=blur;x.stroke();x.shadowBlur=0}
+ const nodes=[[[-20,65],[85,100],[123,206],[232,245],[300,356],[423,375],[540,470]],[[120,-20],[165,72],[85,100],[25,180],[-15,245]],[[360,-20],[288,102],[330,180],[232,245]],[[540,115],[440,148],[330,180],[365,265],[423,375]],[[30,540],[98,450],[165,392],[123,206]],[[300,356],[260,460],[310,540]]];
+ for(let k=0;k<nodes.length;k++){const pts=[];const path=nodes[k];for(let j=1;j<path.length;j++){const A=path[j-1],B=path[j];for(let i=0;i<14;i++){const t=i/14;pts.push([A[0]+(B[0]-A[0])*t+Math.sin(i*1.7)*3+(rand()-.5)*5,A[1]+(B[1]-A[1])*t+Math.sin(i*.8)*4+(rand()-.5)*5])}}pts.push(path[path.length-1]);
+ stroke(pts,17,'rgba(132,132,129,.12)',12);stroke(pts,5,'rgba(125,126,126,.23)',3);stroke(pts,1.3,'rgba(107,109,111,.35)');
+ if(k%2===0){for(let i=0;i<pts.length-1;i++){if(rand()<.24)continue;const p=pts[i],q=pts[i+1];stroke([p,q],1+rand()*2.2,'rgba(181,150,60,.60)');for(let z=0;z<5;z++){const t=rand();x.fillStyle=rand()>.5?'#b59a43':'#e5d28b';x.globalAlpha=.35+rand()*.45;x.fillRect(p[0]+(q[0]-p[0])*t+(rand()-.5)*6,p[1]+(q[1]-p[1])*t+(rand()-.5)*6,.4+rand()*1.5,.5+rand()*1.3)}x.globalAlpha=1}}
  }
  const t=tex(cv);t.repeat.set(1.05,1.05);return cache.whiteVeined=t;
 }
@@ -479,26 +481,34 @@ function frame(){applianceDoors.forEach(e=>{e.t+=(e.open-e.t)*.16;if(e.micro)e.h
 
 const applianceDoors=[];const fridgeHinges=[];
 function addEndHinges(){
- const coated=mat('#dedede',.42,.15),steel=mat('#96999b',.32,.7);
+ const steel=mat('#a3a5a4',.36,.65),coat=mat('#dedede',.5,.1);
  const box=(parent,w,h,d,x,y,z,m)=>{const a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);parent.add(a);a.raycast=()=>{};return a};
+ const rodGeo=new THREE.BoxGeometry(1,.008,.018);
  for(const e of spec.els.filter(e=>['Холодильник','Морозильная камера'].includes(e.lab))){
  const p=spec.parts.find(p=>p.e===spec.els.indexOf(e)&&p.m==='front');
  for(const top of [false,true]){
- const y=top?p.b[4]-.038:p.b[1]+.038;
- const pivot=new THREE.Vector3(e.o[0]-.016,y,e.o[1]+.018);
- // Narrow horizontal stamped hinge bracket, from cabinet jamb to actual rotation axis.
- const fixed=box(kit,.068,.007,.018,.582,y,1.235,coated);
- const pin=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.012,16),steel);pin.position.copy(pivot);kit.add(pin);pin.raycast=()=>{};
- // Door-side leaf extends from the hinge pin to the internal end of the door.
- const leaf=box(e.g,.036,.007,.022,-.067,y,.036,steel);
- const cap=box(e.g,.026,.008,.026,-.074,y+(top?-.007:.007),.041,coated);
- fridgeHinges.push({e,meshes:[fixed,pin,leaf,cap]});
+ const y=top?p.b[4]-.045:p.b[1]+.045;
+ const fixed=new THREE.Vector3(.548,y,1.228);
+ const local=new THREE.Vector3(.571-e.o[0],y,1.245-e.o[1]);
+ box(kit,.024,.026,.032,fixed.x,y,fixed.z,coat);
+ box(e.g,.014,.026,.032,local.x,y,local.z,coat);
+ const arm=new THREE.Mesh(rodGeo,steel);kit.add(arm);arm.raycast=()=>{};
+ for(const [parent,v] of [[kit,fixed],[e.g,local]]){const pin=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.014,16),steel);pin.position.copy(v);parent.add(pin);pin.raycast=()=>{}}
+ fridgeHinges.push({e,fixed,local,arm});
  }
  }
  updateEndHinges();
 }
-function updateEndHinges(){for(const h of fridgeHinges)for(const m of h.meshes)m.visible=h.e.t>.035;}
-
+function updateEndHinges(){
+ for(const h of fridgeHinges){
+ const a=h.e.g.rotation.y,c=Math.cos(a),s=Math.sin(a),l=h.local;
+ const end=new THREE.Vector3(h.e.o[0]+c*l.x+s*l.z,l.y,h.e.o[1]-s*l.x+c*l.z);
+ const d=end.clone().sub(h.fixed);
+ h.arm.position.copy(h.fixed).addScaledVector(d,.5);
+ h.arm.scale.x=Math.max(.001,d.length());
+ h.arm.rotation.y=-Math.atan2(d.z,d.x);
+ }
+}
 
 let tapGuideTimer, tapGuideUsed=false;
 function showTapGuide(){
