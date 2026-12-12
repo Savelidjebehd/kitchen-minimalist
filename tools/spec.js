@@ -26,12 +26,38 @@ function buildSpec(){
  mod(0,2.7,3.6);drawer(0,2.7,3.6,.11,.47,dn());gap(0,2.7,3.6,.47);drawer(0,2.7,3.6,.485,.828,dn());
  // side run: z .6..2.4 , x 0..0.6
  mod(1,.6,1.2);drawer(1,.6,1.2,.11,.47,dn());gap(1,.6,1.2,.47);drawer(1,.6,1.2,.485,.828,dn());
- // pantry z 1.2..1.8
- Q(1,'carc',1.2,.1,0,1.2+T,2.5,.57);Q(1,'carc',1.8-T,.1,0,1.8,2.5,.57);Q(1,'carc',1.2,.1,0,1.8,2.5,.016);Q(1,'carc',1.2,2.482,0,1.8,2.5,.57);Q(1,'carc',1.2,.1,0,1.8,.118,.57);
- [.6,1,1.4,1.8].forEach(y=>Q(1,'carc',1.2+T,y,.02,1.8-T,y+.018,.5));
- door(1,1.8,1.2,.11,2.49,dr());
+ // Integrated fridge/freezer beside the oven tower, with matching furniture doors.
+ Q(1,'front',1.2,.1,0,1.2+T,2.5,.57);Q(1,'front',1.8-T,.1,0,1.8,2.5,.57);
+ Q(1,'front',1.2,2.482,0,1.8,2.5,.57);
+ Q(1,'front',1.2,.1,0,1.8,.118,.57);
+ Q(1,'fridgeWhite',1.218,.118,.025,1.782,2.07,.052);
+ Q(1,'fridgeWhite',1.218,.118,.052,1.234,2.07,.567);Q(1,'fridgeWhite',1.766,.118,.052,1.782,2.07,.567);
+ Q(1,'fridgeWhite',1.234,.118,.052,1.766,.142,.567);Q(1,'fridgeWhite',1.234,2.05,.052,1.766,2.07,.567);
+ Q(1,'fridgeWhite',1.234,.73,.052,1.766,.765,.567);
+ for(const y of [1.01,1.32,1.63,1.90]){
+ Q(1,'fridgeWhite',1.234,y-.012,.065,1.251,y,.528);Q(1,'fridgeWhite',1.749,y-.012,.065,1.766,y,.528);
+ Q(1,'fridgeShelf',1.248,y,.065,1.752,y+.007,.528);
+ Q(1,'fridgeWhite',1.248,y,.519,1.752,y+.013,.532);
+ }
+ for(const y of [.17,.36,.55]){Q(1,'fridgeWhite',1.246,y,.07,1.754,y+.018,.53);Q(1,'fridgeBin',1.246,y+.018,.50,1.754,y+.15,.53);
+ Q(1,'fridgeBin',1.246,y+.018,.07,1.264,y+.15,.50);Q(1,'fridgeBin',1.736,y+.018,.07,1.754,y+.15,.50);}
+ Q(1,'front',1.2,2.07,0,1.8,2.09,.57);
+ door(1,1.2,1.8,.11,.744,'Морозильная камера');
+ door(1,1.2,1.8,.75,2.07,'Холодильник');
+ door(1,1.2,1.8,2.076,2.49,'Шкаф над холодильником');
+ // Door liners, seals and integrated dark handles follow the existing door groups.
+ for(const e of els.slice(-3,-1)){
+ const idx=els.indexOf(e),p=parts.find(p=>p.e===idx&&p.m==='front'),y0=p.b[1],y1=p.b[4];
+ cur=idx;
+ Q(1,'fridgeWhite',1.235,y0+.025,.558,1.765,y1-.025,.58);
+ for(const u of [1.228,1.758])Q(1,'fridgeSeal',u,y0+.012,.552,u+.014,y1-.012,.568);
+ for(const y of [y0+.012,y1-.026])Q(1,'fridgeSeal',1.242,y,.552,1.758,y+.014,.568);
+ Q(1,'fridgeHandle',1.745,e.lab==='Холодильник'?y0+.09:y1-.29,.60,1.767,e.lab==='Холодильник'?y0+.35:y1-.03,.628);
+ if(e.lab==='Холодильник')for(const y of [y0+.22,y0+.54,y0+.87]){Q(1,'fridgeWhite',1.26,y,.483,1.74,y+.017,.558);Q(1,'fridgeBin',1.26,y+.017,.483,1.74,y+.097,.50);}
+ cur=undefined;
+ }
  // oven tower z 1.8..2.4
- Q(1,'carc',1.8,.1,0,1.8+T,2.5,.57);Q(1,'carc',2.4-T,.1,0,2.4,2.5,.57);Q(1,'carc',1.8,.1,0,2.4,2.5,.016);Q(1,'carc',1.8,2.482,0,2.4,2.5,.57);Q(1,'carc',1.8,.1,0,2.4,.118,.57);
+ Q(1,'front',1.8,.1,0,1.8+T,2.5,.57);Q(1,'front',2.4-T,.1,0,2.4,2.5,.57);Q(1,'carc',1.8,.1,0,2.4,2.5,.016);Q(1,'front',1.8,2.482,0,2.4,2.5,.57);Q(1,'carc',1.8,.1,0,2.4,.118,.57);
  Q(1,'carc',1.8,.84,0,2.4,.865,.58);Q(1,'carc',1.8,1.455,0,2.4,1.47,.58);Q(1,'carc',1.8,1.85,0,2.4,1.868,.58);
  drawer(1,1.8,2.4,.11,.838,dn(),1);
  door(1,2.4,1.8,1.868,2.49,'Шкаф над духовкой');
@@ -89,7 +115,7 @@ const hit=(a,b,e)=>a[0]<b[3]-e&&a[3]>b[0]+e&&a[1]<b[4]-e&&a[4]>b[1]+e&&a[2]<b[5]
 function blocker(spec,i,e2=.002){
  const {parts,els}=spec,e=els[i];
  for(let k=0;k<=12;k++){const bx=poseBoxes(e,k/12,parts,i);
-  for(const p of parts)if(p.e===undefined&&p.m!=='led')for(const b of bx)if(hit(b,p.b,e2))return 'корпус ('+p.m+')';
+  for(const p of parts)if(p.e===undefined&&p.m!=='led'&&!p.m.startsWith('fridge'))for(const b of bx)if(hit(b,p.b,e2))return 'корпус ('+p.m+')';
   for(let j=0;j<els.length;j++)if(j!==i)for(const b of bx)for(const c of poseBoxes(els[j],Math.max(els[j].open||0,els[j].t||0),parts,j))if(hit(b,c,e2))return els[j].lab;}
  return null}
 
