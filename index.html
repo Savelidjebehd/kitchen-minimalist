@@ -98,6 +98,10 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
 <script src="/vendor/GLTFLoader.js"></script>
+<script src="/vendor/fflate.min.js"></script>
+<script src="/vendor/NURBSUtils.js"></script>
+<script src="/vendor/NURBSCurve.js"></script>
+<script src="/vendor/FBXLoader.js"></script>
 </head>
 <body>
 
@@ -340,25 +344,35 @@ function build(){
   const m=new THREE.Mesh(geo,p.up&&p.m==='carc'&&p.e===undefined&&((b[3]-b[0])<.025||(b[5]-b[2])<.025)?MT.upperSide:MT[p.m]);m.castShadow=m.receiveShadow=true;const c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
   if(p.e!==undefined){const e=spec.els[p.e];m.position.set(c[0]-e.o[0],c[1],c[2]-e.o[1]);e.g.add(m);m.userData.el=e}else{m.position.set(c[0],c[1],c[2]);kit.add(m)}
   if(p.e===undefined&&b[1]>=1.472-0.00001&&b[4]<=1.848+0.00001&&b[2]>=1.818-0.00001&&b[5]<=2.382+0.00001&&['app','steel','glass','dark','disp'].includes(p.m))m.userData.oldMicrowave=true;
-  if(p.up)ups.push(m)});
+  if(p.e===undefined){
+ const inBox=(x0,y0,z0,x1,y1,z1)=>b[0]>=x0-.001&&b[1]>=y0-.001&&b[2]>=z0-.001&&b[3]<=x1+.001&&b[4]<=y1+.001&&b[5]<=z1+.001;
+ if(m.userData.oldMicrowave)m.userData.appliance='microwave';
+ else if(inBox(.04,.867,1.818,.64,1.453,2.382)&&['app','steel','glass','dark','disp'].includes(p.m))m.userData.appliance='oven';
+ else if(inBox(1.35,.66,.095,1.95,.905,.525)&&p.m==='steel')m.userData.appliance='sink';
+ else if(inBox(2.86,.78,.055,3.44,.906,.565)&&['blk','hobg'].includes(p.m))m.userData.appliance='hob';
+ else if(inBox(2.75,1.45,0,3.55,2.5,.5)&&p.m==='blk')m.userData.appliance='hood';
+ }if(p.up)ups.push(m)});
  // Additional appliance details: oven control knobs, dark inner glass and hood filter.
  const trim=mat('#17191b',.25,.5), chrome=MT.steel;
- for(const z of [1.91,2.29]){addM(new THREE.CylinderGeometry(.025,.025,.012,40),chrome,.613,1.415,z,0,Math.PI/2)}
- for(let i=0;i<16;i++){const o=addM(new THREE.BoxGeometry(.018,.003,.27),trim,2.87+i*.036,1.448,.30);o.castShadow=false}
+ const mark=(name)=>{kit.children[kit.children.length-1].userData.appliance=name};
+ for(const z of [1.91,2.29]){addM(new THREE.CylinderGeometry(.025,.025,.012,40),chrome,.613,1.415,z,0,Math.PI/2);mark('oven')}
+ for(let i=0;i<16;i++){const o=addM(new THREE.BoxGeometry(.018,.003,.27),trim,2.87+i*.036,1.448,.30);o.castShadow=false;mark('hood')}
  // countertop styling and hood touch indicators
  const ceramic=mat('#302c29',.72,0),bottle=mat('#69503b',.26,.05,{clearcoat:.7}),leaf=mat('#385128',.75,0);
  for(let i=0;i<3;i++){let x=.73+i*.095;addM(new THREE.CylinderGeometry(.032,.036,.13+i*.023,32),bottle,x,.965+i*.0115,.17);addM(new THREE.CylinderGeometry(.014,.014,.025,24),chrome,x,1.042+i*.023,.17)}
  addM(new THREE.CylinderGeometry(.075,.054,.13,40),ceramic,2.31,.965,.18);
  for(let i=0;i<15;i++){const a=i*2.399,dy=.09+R()*.13;const stem=addM(new THREE.SphereGeometry(1,12,8),leaf,2.31+Math.cos(a)*.075,1.02+dy,.18+Math.sin(a)*.075);stem.scale.set(.026,.085,.012);stem.rotation.z=Math.sin(a)*.65;stem.rotation.x=Math.cos(a)*.65}
- for(let i=0;i<5;i++)addM(new THREE.SphereGeometry(.0035,8,6),MT.disp,3.04+i*.035,1.485,.501);
+ for(let i=0;i<5;i++){addM(new THREE.SphereGeometry(.0035,8,6),MT.disp,3.04+i*.035,1.485,.501);mark('hood')}
  // faucet (single-lever, curved spout) and drain
  const V=(x,y,z)=>new THREE.Vector3(x,y,z),S=MT.steel;
  addM(new THREE.CylinderGeometry(.03,.034,.05,24),S,1.65,.925,.07);addM(new THREE.CylinderGeometry(.013,.015,.24,20),S,1.65,1.07,.07);
  addM(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(1.65,1.19,.07),V(1.65,1.27,.1),V(1.65,1.27,.17),V(1.65,1.2,.25),V(1.65,1.1,.27)]),24,.012,10),S,0,0,0);
- addM(new THREE.CylinderGeometry(.007,.007,.07,12),S,1.7,1.12,.07,0,Math.PI/2);addM(new THREE.CylinderGeometry(.035,.035,.004,24),MT.blk,1.65,.672,.31);
+ addM(new THREE.CylinderGeometry(.007,.007,.07,12),S,1.7,1.12,.07,0,Math.PI/2);addM(new THREE.CylinderGeometry(.035,.035,.004,24),MT.blk,1.65,.672,.31);mark('sink');
+ const hobStart=kit.children.length;
  // induction zones and touch controls on the black glass
  [[3.01,.18,.09],[3.29,.18,.075],[3.01,.39,.075],[3.29,.39,.09]].forEach(z=>{addM(new THREE.RingGeometry(z[2]-.003,z[2],48),S,z[0],.9045,z[1],-Math.PI/2);addM(new THREE.RingGeometry(z[2]*.45-.002,z[2]*.45,32),S,z[0],.9045,z[1],-Math.PI/2)});
  for(let i=0;i<5;i++)addM(new THREE.CircleGeometry(.008,16),S,2.96+i*.06,.9045,.52,-Math.PI/2);
+ kit.children.slice(hobStart).forEach(o=>o.userData.appliance='hob');
  scene.add(kit)}
 function toggle(e){
  if(!e.open){const bl=blocker(spec,spec.els.indexOf(e));if(bl){toast('«'+e.lab+'» не откроется: мешает «'+bl+'». Сначала закройте его.');return}}
@@ -366,20 +380,52 @@ function toggle(e){
 function frame(){spec&&spec.els.forEach(e=>{const d=e.open-e.t;if(Math.abs(d)<.002)e.t=e.open;else e.t+=d*.16;
  if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t})}
 function loadAppliances(){
- if(!THREE.GLTFLoader)return;
- const loader=new THREE.GLTFLoader();
- function place(url,width,height,depth,x,y,z,rotation,onSuccess){
- loader.load(url,gltf=>{
- const model=gltf.scene;model.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- if(!size.x||!size.y||!size.z)return;
- const s=Math.min(width/size.x,height/size.y,depth/size.z);
- const pivot=new THREE.Group();model.scale.multiplyScalar(s);model.position.sub(center.multiplyScalar(s));pivot.add(model);
- pivot.rotation.y=rotation;pivot.position.set(x,y+size.y*s/2,z);pivot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});kit.add(pivot);if(onSuccess)onSuccess();
- },undefined,e=>console.warn('Optional appliance unavailable:',url));
+ if(THREE.GLTFLoader){
+ const loader=new THREE.GLTFLoader();loader.load('/assets/drip-coffee-maker.glb',gltf=>{
+ const model=gltf.scene,bb=new THREE.Box3().setFromObject(model),sz=bb.getSize(new THREE.Vector3()),c=bb.getCenter(new THREE.Vector3()),k=Math.min(.25/sz.x,.35/sz.y,.29/sz.z);
+ if(!Number.isFinite(k))return;model.scale.multiplyScalar(k);model.position.sub(c.multiplyScalar(k));const p=new THREE.Group();p.add(model);p.position.set(.99,.901+sz.y*k/2,.25);kit.add(p);},undefined,()=>{});
  }
- place('/assets/black-microwave-oven.glb',.564,.376,.49,.37,1.472,2.10,Math.PI/2,()=>{kit.traverse(o=>{if(o.userData.oldMicrowave)o.visible=false})});
- place('/assets/drip-coffee-maker.glb',.25,.35,.29,.99,.901,.25,0);
+ if(!THREE.FBXLoader)return;
+ const configs=[
+ {name:'sink',w:.66,h:.25,d:.49,x:1.65,y:.90,z:.31,rot:0,anchor:'top'},
+ {name:'hob',w:.60,h:.06,d:.52,x:3.15,y:.907,z:.31,rot:0,anchor:'top'},
+ {name:'microwave',w:.564,h:.376,d:.55,x:.605,y:1.472,z:2.10,rot:Math.PI/2,anchor:'front'},
+ {name:'oven',w:.564,h:.586,d:.56,x:.605,y:.867,z:2.10,rot:Math.PI/2,anchor:'front'},
+ {name:'hood',w:.80,h:1.05,d:.50,x:3.15,y:1.45,z:.018,rot:0,anchor:'back'}
+ ];
+ function convert(m,name){
+ if(!m)return MT.blk;
+ const label=(m.name||'').toLowerCase(),glass=/glass|vitre|verre|glas/.test(label),steel=/steel|inox|metal|chrome|silver/.test(label),black=/black|noir|dark/.test(label);
+ const c=m.color?m.color.clone():new THREE.Color(0x777777);
+ const result=new THREE.MeshPhysicalMaterial({name:m.name,color:c,map:m.map||null,normalMap:m.normalMap||null,bumpMap:m.bumpMap||null,transparent:m.transparent,opacity:m.opacity,side:m.side,roughness:glass?.075:steel?.25:name==='sink'?.3:name==='hob'?.12:.35,metalness:steel||name==='sink'?.85:glass?.18:.12,clearcoat:glass||name==='hob'?.9:.2,clearcoatRoughness:.08,envMapIntensity:glass?1.65:1.1});
+ if(glass||black)result.color.set(glass?0x101217:0x151515);
+ if(name==='sink'&&!m.map&&!glass)result.color.set(0x9a9da0);
+ return result;
+ }
+ configs.forEach(cfg=>{
+ const manager=new THREE.LoadingManager(),loader=new THREE.FBXLoader(manager);
+ loader.load('/assets/bim/'+cfg.name+'/model.fbx',model=>{
+ try{
+ model.updateMatrixWorld(true);const original=new THREE.Box3().setFromObject(model),os=original.getSize(new THREE.Vector3());
+ if(![os.x,os.y,os.z].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid FBX bounds');
+ // FBX files may use Z-up; choose orientation by matching the target proportions.
+ const fit=(size)=>{const a=[size.x/cfg.w,size.y/cfg.h,size.z/cfg.d];return Math.log(Math.max(...a)/Math.min(...a))};
+ const base=new THREE.Group();base.add(model);let best=Infinity,choice=[0,0];
+ for(const rx of [0,Math.PI/2,-Math.PI/2])for(const ry of [0,Math.PI/2]){base.rotation.set(rx,ry,0,'YXZ');base.updateMatrixWorld(true);const z=new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()),score=fit(z);if(score<best-1e-5){best=score;choice=[rx,ry]}}
+ base.rotation.set(choice[0],choice[1],0,'YXZ');base.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(base),sz=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),k=Math.min(cfg.w/sz.x,cfg.h/sz.y,cfg.d/sz.z);
+ const normalized=new THREE.Group();normalized.add(base);base.position.sub(center);normalized.scale.setScalar(k);
+ const pivot=new THREE.Group();pivot.add(normalized);pivot.rotation.y=cfg.rot;
+ pivot.position.set(cfg.x,cfg.anchor==='top'?cfg.y-sz.y*k/2:cfg.y+sz.y*k/2,cfg.z);
+ if(cfg.anchor==='front')pivot.position.x-=sz.z*k/2;
+ if(cfg.anchor==='back')pivot.position.z+=sz.z*k/2;
+ let count=0;pivot.traverse(o=>{if(o.isMesh){count++;o.castShadow=true;o.receiveShadow=true;o.material=Array.isArray(o.material)?o.material.map(m=>convert(m,cfg.name)):convert(o.material,cfg.name)}});
+ if(!count)throw Error('No meshes');kit.add(pivot);
+ kit.traverse(o=>{if(o.userData.appliance===cfg.name)o.visible=false});
+ console.info('BIM appliance loaded',cfg.name,sz.toArray(),choice);
+ }catch(e){console.warn('Keeping appliance fallback',cfg.name,e)}
+ },undefined,e=>console.warn('Keeping appliance fallback',cfg.name,e));
+ });
 }
 function init3d(){
  const canvas=$('#scene');scene=new THREE.Scene();scene.background=new THREE.Color('#eeeeee');scene.fog=null;
