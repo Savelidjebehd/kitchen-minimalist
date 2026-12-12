@@ -41,7 +41,7 @@ function buildSpec(){
  }
  // Each bin is a genuine sliding group with a bottom, sides, back and clear front.
  const fridgeDrawer=(u0,u1,y,h,lab,requires)=>{
- const z0=.075,z1=.525;
+ const z0=.075,z1=.465;
  els.push({type:'drawer',lab,dir:[1,0],travel:.32,o:[0,0],requires});cur=els.length-1;
  Q(1,'fridgeWhite',u0,y,z0,u1,y+.013,z1);
  Q(1,'fridgeBin',u0,y+.013,z0,u0+.012,y+h,z1-.018);
@@ -54,14 +54,15 @@ function buildSpec(){
  for(const u of [u0-.009,u1])Q(1,'fridgeRail',u,y-.009,z0,u+.009,y,z1);
  };
  for(let i=0;i<3;i++)fridgeDrawer(1.249,1.751,.16+i*.185,.159,'Ящик морозилки '+(i+1),'Морозильная камера');
- fridgeDrawer(1.249,1.495,.778,.206,'Левый ящик для овощей','Холодильник');
- fridgeDrawer(1.505,1.751,.778,.206,'Правый ящик для овощей','Холодильник');
+ fridgeDrawer(1.255,1.480,.778,.196,'Левый ящик для овощей','Холодильник');
+ fridgeDrawer(1.520,1.745,.778,.196,'Правый ящик для овощей','Холодильник');
  Q(1,'fridgeWhite',1.245,1.985,.12,1.755,2.025,.30);
  Q(1,'fridgeLight',1.29,1.981,.145,1.71,1.986,.275);
  Q(1,'front',1.2,2.07,0,1.8,2.09,.57);
- door(1,1.2,1.8,.11,.744,'Морозильная камера');
- door(1,1.2,1.8,.75,2.07,'Холодильник');
+ door(1,1.2,1.8,.11,.748,'Морозильная камера');
+ door(1,1.2,1.8,.751,2.073,'Холодильник');
  door(1,1.2,1.8,2.076,2.49,'Шкаф над холодильником');
+ for(const e of els.slice(-3,-1)){e.ang=110*Math.PI/180;}
  // Door liners, seals and integrated dark handles follow the existing door groups.
  for(const e of els.slice(-3,-1)){
  const idx=els.indexOf(e),p=parts.find(p=>p.e===idx&&p.m==='front'),y0=p.b[1],y1=p.b[4];
@@ -109,7 +110,11 @@ function buildSpec(){
  Q(side,'blk',a+G,1.45,depth,b-G,1.475,depth+.02,U);
  };
  // Closed blind corner, with matching facade and no decorative open shelf.
- P('upper',0,1.45,0,.35,2.25,.35,U);
+ // Open corner shelf instead of the inaccessible solid block.
+ P('upper',0,1.45,0,.35,1.468,.33,U);
+ P('upper',0,1.84,0,.35,1.858,.33,U);
+ P('upper',0,2.232,0,.35,2.25,.33,U);
+ P('upper',0,1.468,0,.35,2.232,.018,U);
  upper(0,.35,1.1125,'Угловой верхний шкаф',.33,true);
  for(let i=1;i<4;i++)upper(0,.6+i*.5125,.6+(i+1)*.5125,'Верхний шкаф '+(i+1),.33,false);
  // No upper cabinet on the short run next to the appliance tower.
