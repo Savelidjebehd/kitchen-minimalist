@@ -492,9 +492,44 @@ function toggle(e){cancelTapGuide();
  if(!e.open){const bl=blocker(spec,spec.els.indexOf(e));if(bl){toast('«'+e.lab+'» не откроется: мешает «'+bl+'». Сначала закройте его.');return}}
  e.open=e.open?0:1}
 function frame(){applianceDoors.forEach(e=>{e.t+=(e.open-e.t)*.16;if(e.micro)e.hinge.rotation.y=-Math.PI*.52*e.t;else e.hinge.rotation.x=Math.PI*.48*e.t});spec&&spec.els.forEach(e=>{const d=e.open-e.t;if(Math.abs(d)<.002)e.t=e.open;else e.t+=d*.16;
- if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t});updateEndHinges()}
+ if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t});updateEndHinges();updateDrawerRunners()}
 
-const applianceDoors=[];const fridgeHinges=[];
+const applianceDoors=[];const fridgeHinges=[];const drawerRunners=[];
+function addDrawerRunners(){
+ const zinc=mat('#a3a8ab',.36,.65),inner=mat('#737b80',.32,.72),clip=mat('#44494b',.64,.1);
+ const mesh=(parent,side,u,y,start,end,w,h,m)=>{
+ const length=end-start,mid=(start+end)/2;
+ const o=new THREE.Mesh(new THREE.BoxGeometry(side?length:w,h,side?w:length),m);
+ o.position.set(side?mid:u,y,side?u:mid);parent.add(o);o.raycast=()=>{};o.castShadow=true;return o;
+ };
+ for(const e of spec.els.filter(e=>e.type==='drawer')){
+ const side=e.dir[0]===1,idx=spec.els.indexOf(e);
+ const p=spec.parts.find(p=>p.e===idx&&p.m===(e.requires?'fridgeWhite':'carc'));
+ if(!p)throw Error('Missing drawer bottom '+e.lab);
+ const b=p.b,lo=side?b[2]:b[0],hi=side?b[5]:b[3],start=(side?b[0]:b[2])+.012,end=(side?b[3]:b[5])-.012;
+ const y=b[1]+(e.requires?.018:.020),len=end-start;
+ for(const sign of [-1,1]){
+ const u=sign<0?lo-.008:hi+.008;
+ // Fixed channel bolted to cabinet, floating centre channel and drawer-mounted inner rail.
+ const fixed=mesh(kit,side,u+sign*.007,y,start,end,.008,.028,zinc);
+ const mid=mesh(kit,side,u,y,start,end,.008,.021,inner);
+ const moving=mesh(e.g,side,u-sign*.006,y,start,end,.008,.014,zinc);
+ // Mounting blocks bridge the clearance between the channel and the cabinet side.
+ const wallU=e.requires?(sign<0?1.234:1.766):(sign<0?lo-.013:hi+.013);
+ for(const depth of [start+.035,end-.035]){
+ const a=Math.min(wallU,u+sign*.007),z=Math.max(wallU,u+sign*.007);
+ mesh(kit,side,(a+z)/2,y,depth-.012,depth+.012,Math.max(.008,z-a+.008),.022,clip);
+ }
+ mesh(e.g,side,u-sign*.005,y,end-.035,end-.008,.019,.021,clip);
+ drawerRunners.push({e,mid,fixed,moving,base:mid.position.clone(),length:len});
+ }
+ }
+ updateDrawerRunners();
+}
+function updateDrawerRunners(){
+ for(const r of drawerRunners){const e=r.e,d=e.travel*e.t*.5;r.mid.position.set(r.base.x+e.dir[0]*d,r.base.y,r.base.z+e.dir[1]*d)}
+}
+
 function addEndHinges(){
  const steel=mat('#a3a5a4',.36,.65),coat=mat('#dedede',.5,.1);
  const box=(parent,w,h,d,x,y,z,m)=>{const a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);parent.add(a);a.raycast=()=>{};return a};
@@ -694,6 +729,7 @@ function init3d(){
  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
  build();
  addEndHinges();
+ addDrawerRunners();
  customAppliances();
  loadAppliances();
  for(const m of [MT.splash,MT.top,MT.steel,MT.hobg])scene.userData.installLinearLED(m);scene.userData.installLinearLED(MT.splashReturn,true);
