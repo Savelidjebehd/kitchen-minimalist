@@ -119,6 +119,8 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
  .gesture-guide{top:29%;left:50%}
  .toast{bottom:calc(min(61dvh,620px) + 22px);width:max-content;max-width:90vw;text-align:center}
 }
+.gesture-guide.tap{animation:gesture-tap 2.8s ease-in-out forwards}
+@keyframes gesture-tap{0%{opacity:0;transform:translate(-50%,-25%) scale(1.05)}15%,40%,65%{opacity:1;transform:translate(-50%,-50%) scale(.88)}27%,53%,78%{opacity:1;transform:translate(-50%,-40%) scale(1)}100%{opacity:0;transform:translate(-50%,-40%) scale(1)}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
@@ -447,15 +449,59 @@ function build(){
  for(let i=0;i<5;i++)addM(new THREE.CircleGeometry(.008,16),S,2.96+i*.06,.9045,.52,-Math.PI/2);
  kit.children.slice(hobStart).forEach(o=>o.userData.appliance='hob');
  scene.add(kit)}
-function toggle(e){
+function toggle(e){cancelTapGuide();
  if(e.requires){const door=spec.els.find(d=>d.lab===e.requires);if(!e.open&&(!door||!door.open||door.t<.99)){toast('Сначала полностью откройте дверцу');return}if(!e.open){const i=spec.els.indexOf(e);for(let k=0;k<=20;k++){const a=poseBoxes(e,k/20,spec.parts,i);for(let j=0;j<spec.els.length;j++){if(j===i)continue;const other=spec.els[j];for(const t of [other.t||0,other.open||0]){const b=poseBoxes(other,t,spec.parts,j);if(a.some(p=>b.some(q=>hit(p,q,.001)))){toast('Мешает: '+other.lab);return}}}}}e.open=e.open?0:1;return;}
  if(e.open&&spec.els.some(d=>d.requires===e.lab&&(d.open||d.t>.01))){spec.els.filter(d=>d.requires===e.lab).forEach(d=>d.open=0);toast('Ящики закрываются. Нажмите на дверцу ещё раз.');return;}
  if(!e.open){const bl=blocker(spec,spec.els.indexOf(e));if(bl){toast('«'+e.lab+'» не откроется: мешает «'+bl+'». Сначала закройте его.');return}}
  e.open=e.open?0:1}
 function frame(){applianceDoors.forEach(e=>{e.t+=(e.open-e.t)*.16;if(e.micro)e.hinge.rotation.y=-Math.PI*.52*e.t;else e.hinge.rotation.x=Math.PI*.48*e.t});spec&&spec.els.forEach(e=>{const d=e.open-e.t;if(Math.abs(d)<.002)e.t=e.open;else e.t+=d*.16;
- if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t})}
+ if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t});updateFridgeHinges()}
 
-const applianceDoors=[];
+const applianceDoors=[];const hingeHardware=[];
+
+function addFridgeHinges(){
+ const steel=mat('#a3a6a8',.29,.72), dark=mat('#55595c',.4,.55);
+ const boxGeo=new THREE.BoxGeometry(.024,.045,.045), armGeo=new THREE.CylinderGeometry(.009,.009,1,12), pinGeo=new THREE.CylinderGeometry(.014,.014,.052,16);
+ for(const e of spec.els.filter(e=>['Холодильник','Морозильная камера'].includes(e.lab))){
+ const p=spec.parts.find(p=>p.e===spec.els.indexOf(e)&&p.m==='front');
+ for(const y of [p.b[1]+.09,p.b[4]-.09]){
+ const fixed=new THREE.Vector3(.548,y,1.228),local=new THREE.Vector3(.59-e.o[0],y,1.247-e.o[1]);
+ const plate=new THREE.Mesh(boxGeo,steel);plate.position.copy(fixed);kit.add(plate);
+ const leaf=new THREE.Mesh(boxGeo,steel);leaf.position.copy(local);e.g.add(leaf);leaf.userData.el=e;
+ const pin=new THREE.Mesh(pinGeo,dark);pin.position.set(e.o[0],y,e.o[1]);kit.add(pin);
+ const arm=new THREE.Mesh(armGeo,steel);kit.add(arm);arm.castShadow=true;
+ // Hardware is not a click target: it must not block facade picking.
+ for(const m of [plate,pin,arm])m.raycast=()=>{};
+ hingeHardware.push({e,fixed,local,arm});
+ }
+ }
+ updateFridgeHinges();
+}
+function updateFridgeHinges(){
+ for(const h of hingeHardware){
+ const a=h.e.g.rotation.y,c=Math.cos(a),s=Math.sin(a),l=h.local;
+ const end=new THREE.Vector3(h.e.o[0]+c*l.x+s*l.z,l.y,h.e.o[1]-s*l.x+c*l.z);
+ const delta=end.clone().sub(h.fixed);
+ h.arm.position.copy(h.fixed).addScaledVector(delta,.5);
+ h.arm.scale.y=Math.max(.001,delta.length());
+ h.arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+ h.arm.visible=h.e.t>.015;
+ }
+}
+let tapGuideTimer, tapGuideUsed=false;
+function showTapGuide(){
+ if(tapGuideUsed)return;
+ const e=spec.els.find(e=>e.lab==='Верхний шкаф 3');if(!e)return;
+ const p=spec.parts.find(p=>p.e===spec.els.indexOf(e)&&p.m==='upper');if(!p)return;
+ camera.updateMatrixWorld();
+ const b=p.b,v=new THREE.Vector3((b[0]+b[3])/2,(b[1]+b[4])/2,b[5]).project(camera);
+ const g=$('#gestureGuide'),canvas=$('#scene');
+ const x=(v.x+1)*canvas.clientWidth/2,y=(1-v.y)*canvas.clientHeight/2;
+ if(x<35||x>canvas.clientWidth-35||y<35||y>canvas.clientHeight-35)return;
+ g.style.left=x+'px';g.style.top=y+'px';g.classList.remove('play');g.classList.add('tap');
+}
+function cancelTapGuide(){tapGuideUsed=true;clearTimeout(tapGuideTimer);$('#gestureGuide').classList.remove('tap')}
+
 function customAppliances(){
  const black=mat('#090909',.3,.15,{clearcoat:.38,clearcoatRoughness:.13,envMapIntensity:.55});
  const glass=mat('#030405',.045,0,{clearcoat:1,clearcoatRoughness:.025,reflectivity:.85,envMapIntensity:1.05});
@@ -565,12 +611,13 @@ function init3d(){
 
  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
  build();
+ addFridgeHinges();
  customAppliances();
  loadAppliances();
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='repeating-linear-gradient(0deg,transparent 0px,rgba(0,0,0,.13) 1px,transparent 3px,rgba(255,255,255,.09) 5px)';});
  camera.position.set(5.08,2.55,5.65);resize();
  controls.update();
- $('#gestureGuide').classList.add('play');
+ $('#gestureGuide').classList.add('play');tapGuideTimer=setTimeout(showTapGuide,6000);
  let d0;canvas.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
  canvas.addEventListener('pointerup',e=>{if(d0&&Math.hypot(e.clientX-d0[0],e.clientY-d0[1])<6)pick(e);d0=null});
  window.addEventListener('resize',resize);$('.mobile-sheet-toggle').addEventListener('click',()=>{const p=$('.panel'),b=$('.mobile-sheet-toggle');const closed=p.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!closed));b.querySelector('.sheet-action').textContent=closed?'Развернуть ▴':'Свернуть ▾';b.setAttribute('aria-label',closed?'Развернуть настройки':'Свернуть настройки');resize()});
@@ -579,7 +626,7 @@ function init3d(){
 function pick(e){
  const r=$('#scene').getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;
  raycaster.setFromCamera(mouse,camera);const h=raycaster.intersectObjects(kit.children,true).find(h=>h.object.visible);
- if(h&&h.object.userData.applianceDoor){const d=h.object.userData.applianceDoor;d.open=d.open?0:1;return}if(h&&h.object.userData.el)toggle(h.object.userData.el)}
+ if(h&&h.object.userData.applianceDoor){cancelTapGuide();const d=h.object.userData.applianceDoor;d.open=d.open?0:1;return}if(h&&h.object.userData.el)toggle(h.object.userData.el)}
 function resize(){if(!renderer)return;const w=$('#scene').clientWidth,h=$('#scene').clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();const pw=window.innerWidth>760?($('.panel').offsetWidth||700):0;if(w>760){camera.setViewOffset(w,h,Math.round(pw*.56),0,w,h)}const usable=w>760?w-pw*.98:w;const mobile=w<=760;const sheet=mobile?($('.panel').classList.contains('collapsed')?48:Math.min(h*.61,620)):0;if(mobile)camera.setViewOffset(w,h,0,Math.round(sheet*.48),w,h);camera.fov=Math.max(31,2*Math.atan(Math.tan(15.5*Math.PI/180)*Math.max(1,h*1.12/usable))*180/Math.PI);camera.updateProjectionMatrix()}
 function pickSw(sel,fn){$(sel).addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;fn(b);$$(sel+' button').forEach(x=>x.classList.toggle('active',x===b));applyColor()})}
 function wire(){
