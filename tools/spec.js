@@ -51,7 +51,7 @@ function buildSpec(){
  Q(1,'fridgeWhite',u0+.012,y+h-.018,z1-.022,u1-.012,y+h-.006,z1+.004);
  Q(1,'fridgeHandle',u0+(u1-u0)*.28,y+h-.036,z1+.001,u1-(u1-u0)*.28,y+h-.025,z1+.010);
  cur=undefined;
- for(const u of [u0-.009,u1])Q(1,'fridgeRail',u,y-.009,z0,u+.009,y,z1);
+ 
  };
  for(let i=0;i<3;i++)fridgeDrawer(1.30,1.751,.16+i*.185,.159,'Ящик морозилки '+(i+1),'Морозильная камера');
  // Full-width stationary crisper, with a recessed front to clear door storage.
