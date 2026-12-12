@@ -124,6 +124,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 .selected-params{font-size:12px;line-height:1.55;margin:10px 0 14px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px}.selected-params dt{color:#74766f}.selected-params dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}.success-box{text-align:center;border-radius:26px;padding:32px 26px}.success-icon{width:96px;height:96px;display:block;margin:0 auto 20px;animation:success-in .35s ease-out both}.success-box h3{font-size:24px;line-height:1.2;letter-spacing:-.04em}.success-box .demo-disclaimer{font-size:12px;line-height:1.55;color:#74766f;margin:14px auto 4px;max-width:285px}.success-box .primary{margin-top:22px}@keyframes success-in{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){.success-icon{animation:none}}
 .modal-box[hidden]{display:none!important}.application-box{border-radius:26px;padding:26px}.application-box label{display:block;font-size:12px;font-weight:600;margin-top:12px}.application-box input{font-size:16px;min-height:44px}.application-box .secondary{width:100%;margin-top:8px}.application-box .demo-disclaimer{font-size:11px;color:#74766f}.application-box .primary{margin-top:8px}.modal{overflow:auto}.modal-box{max-height:calc(100dvh - 36px);overflow:auto}
 .gesture-caption{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(240px,72vw);padding:9px 13px;border-radius:12px;background:rgba(25,27,24,.94);color:#fff;font-size:12px;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 4px 14px #0002;white-space:normal}.gesture-guide.tap .gesture-caption{max-width:min(220px,70vw)}@media(max-width:760px){.gesture-caption{font-size:11px;padding:8px 11px}}
+.gesture-dim{position:absolute;inset:0;z-index:1;background:rgba(15,17,16,.48);opacity:0;pointer-events:none;transition:opacity .28s ease}.gesture-dim.active{opacity:1}.gesture-guide{z-index:2}.gesture-caption{background:#171917;box-shadow:0 6px 20px #0005}.gesture-guide svg{filter:drop-shadow(0 2px 6px #0006)}@media(prefers-reduced-motion:reduce){.gesture-dim{transition:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
@@ -138,6 +139,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
   <div class="layout">
     <section class="viewer">
       <canvas id="scene" aria-label="Интерактивная 3D-модель кухни"></canvas>
+      <div class="gesture-dim" id="gestureDim" aria-hidden="true"></div>
       <div class="gesture-guide" id="gestureGuide" aria-hidden="true">
         <svg viewBox="0 0 80 80" role="presentation">
           <circle class="touch-ring" cx="39" cy="39" r="29"/>
@@ -273,7 +275,7 @@ function surf(m,c,w,st){m.map=null;m.bumpMap=null;m.roughnessMap=null;m.color.se
  else if(st&&c==='#d8d5ce'){m.map=whiteStoneTexture();m.color.set('#ffffff');m.roughness=.18;m.metalness=.02}
  if(m.map){m.bumpMap=m.map;m.bumpScale=w?.0015:.0007;}m.clearcoat=st&&!w?.72:w?.20:.12;m.clearcoatRoughness=st&&!w?.12:w?.42:.42;m.roughness=w?.49:st?Math.max(m.roughness,.24):.62;m.envMapIntensity=w?.55:st?.65:.30;m.needsUpdate=true}
 function mat(c,r,mt,o){return new THREE.MeshPhysicalMaterial(Object.assign({color:c,roughness:r,metalness:mt,envMapIntensity:.85},o||{}))}
-function applyColor(){surf(MT.front,fr.c,fr.w);surf(MT.upper,up.c,up.w);surf(MT.top,topC,0,1);surf(MT.splash,spC,spC==='#765039',1);MT.upperSide.color.set(up.c);MT.upperSide.map=up.w?wood(up.c):null;if(up.w)MT.upperSide.color.set('#ffffff');MT.upperSide.needsUpdate=true}
+function applyColor(){surf(MT.front,fr.c,fr.w);surf(MT.upper,up.c,up.w);surf(MT.top,topC,0,1);surf(MT.splash,spC,spC==='#765039',1);surf(MT.splashReturn,spC,spC==='#765039',1);MT.upperSide.color.set(up.c);MT.upperSide.map=up.w?wood(up.c):null;if(up.w)MT.upperSide.color.set('#ffffff');MT.upperSide.needsUpdate=true}
 // SPEC
 //SPEC-START
 const T=.018,G=.003;
@@ -448,13 +450,14 @@ function roundedBox(w,h,d,r){
 function build(){
  kit=new THREE.Group();
  MT.front=mat('#fff',.38,.02);MT.upper=mat('#fff',.34,.02);MT.top=mat('#fff',.16,.05);MT.splash=mat('#fff',.2,.05);
+ MT.splashReturn=MT.splash.clone();
  MT.upperSide=mat('#8a3b30',.62,0,{clearcoat:.08,clearcoatRoughness:.5,envMapIntensity:.30});MT.carc=mat('#dcd8d0',.8,0);MT.blk=mat('#131415',.26,.42,{clearcoat:.4,clearcoatRoughness:.15,envMapIntensity:1.1});MT.steel=mat('#8f9397',.28,.94,{envMapIntensity:.85});MT.glass=mat('#090b10',.065,.22,{clearcoat:1,clearcoatRoughness:.035,envMapIntensity:1.75});
  MT.app=mat('#26282a',.35,.52);MT.dark=mat('#141516',.28,.34);MT.hobg=mat('#111418',.07,.32,{clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.35});
  MT.disp=mat('#000',.3,0,{emissive:'#6dffc4',emissiveIntensity:.9});MT.led=mat('#fff8eb',.08,0,{emissive:'#ffd6a0',emissiveIntensity:2.1});
  spec=buildSpec();spec.els.forEach(e=>{e.open=0;e.t=0;e.g=new THREE.Group();e.g.position.set(e.o[0],0,e.o[1]);kit.add(e.g)});
  MT.fridgeWhite=mat('#e2e4e6',.4,0);MT.fridgeSeal=mat('#727679',.8,0);MT.fridgeShelf=mat('#bed3db',.12,0,{transparent:true,opacity:.48,depthWrite:false,clearcoat:1});MT.fridgeBin=mat('#d1dce3',.24,0,{transparent:true,opacity:.62,depthWrite:false});MT.fridgeHandle=mat('#171719',.3,.55);MT.fridgeRail=mat('#c5c8ca',.26,.55);MT.fridgeLight=mat('#f5f9ff',.25,0,{emissive:'#dcecff',emissiveIntensity:.75});
  spec.parts.forEach(p=>{const b=p.b,geo=['front','upper','top','steel','glass','blk','hobg'].includes(p.m)?roundedBox(b[3]-b[0],b[4]-b[1],b[5]-b[2],p.m==='top'?.003:.0018):new THREE.BoxGeometry(b[3]-b[0],b[4]-b[1],b[5]-b[2]);uv(geo,b,p.g,p.m==='top'||p.m==='splash'?1.6:.8);
-  const m=new THREE.Mesh(geo,p.up&&p.m==='carc'&&p.e===undefined&&((b[3]-b[0])<.025||(b[5]-b[2])<.025)?MT.upperSide:MT[p.m]);m.castShadow=m.receiveShadow=true;const c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
+  const m=new THREE.Mesh(geo,p.m==='splash'&&b[3]<=.019?MT.splashReturn:p.up&&p.m==='carc'&&p.e===undefined&&((b[3]-b[0])<.025||(b[5]-b[2])<.025)?MT.upperSide:MT[p.m]);m.castShadow=m.receiveShadow=true;const c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
   if(p.e!==undefined){const e=spec.els[p.e];m.position.set(c[0]-e.o[0],c[1],c[2]-e.o[1]);e.g.add(m);m.userData.el=e}else{m.position.set(c[0],c[1],c[2]);kit.add(m)}
   if(p.e===undefined&&b[1]>=1.472-0.00001&&b[4]<=1.848+0.00001&&b[2]>=1.818-0.00001&&b[5]<=2.382+0.00001&&['app','steel','glass','dark','disp'].includes(p.m))m.userData.oldMicrowave=true;
   if(p.e===undefined){
@@ -534,9 +537,9 @@ function showTapGuide(){
  const g=$('#gestureGuide'),canvas=$('#scene');
  const x=(v.x+1)*canvas.clientWidth/2,y=(1-v.y)*canvas.clientHeight/2;
  if(x<35||x>canvas.clientWidth-35||y<35||y>canvas.clientHeight-35)return;
- g.style.left=x+'px';g.style.top=y+'px';$('#gestureCaption').textContent='Нажимайте на дверцы и ящики, чтобы открыть их';g.classList.remove('play');g.classList.add('tap');
+ g.style.left=x+'px';g.style.top=y+'px';$('#gestureCaption').textContent='Нажимайте на дверцы и ящики, чтобы открыть их';g.classList.remove('play');g.classList.add('tap');$('#gestureDim').classList.add('active');
 }
-function cancelTapGuide(){tapGuideUsed=true;clearTimeout(tapGuideTimer);$('#gestureGuide').classList.remove('tap')}
+function cancelTapGuide(){tapGuideUsed=true;clearTimeout(tapGuideTimer);$('#gestureGuide').classList.remove('tap');$('#gestureDim').classList.remove('active')}
 
 function customAppliances(){
  const black=mat('#090909',.3,.15,{clearcoat:.38,clearcoatRoughness:.13,envMapIntensity:.55});
@@ -647,14 +650,15 @@ function init3d(){
  // The custom physical-material shader integrates the strip analytically via quadrature,
  // applying illumination to the actual material instead of adding a translucent surface.
  const ledUniform={value:1};
- function installLinearLED(material){
+ function installLinearLED(material,returnWall=false){
  if(!material||material.userData.linearLED)return;
  material.userData.linearLED=true;
  material.onBeforeCompile=shader=>{
  shader.uniforms.ledEnabled=ledUniform;
+ shader.uniforms.ledReturn={value:returnWall?1:0};
  shader.vertexShader='varying vec3 vLedWorld;\n'+shader.vertexShader;
  shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vLedWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
- shader.fragmentShader='uniform float ledEnabled; varying vec3 vLedWorld;\n'+shader.fragmentShader;
+ shader.fragmentShader='uniform float ledEnabled; uniform float ledReturn; varying vec3 vLedWorld;\n'+shader.fragmentShader;
  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
  if(ledEnabled>0.0 && vLedWorld.y<1.447 && vLedWorld.y>0.05){
  vec3 E=vec3(0.0);
@@ -668,12 +672,18 @@ function init3d(){
  float emission=max(dir.y,0.0);
  E+=vec3(1.0,0.68,0.36)*(0.168*incidence*emission/r2);
  }
- float cornerBlend=mix(0.30,1.0,smoothstep(0.0,0.22,vLedWorld.x));
+ float cornerBlend=1.0;
+ if(ledReturn>0.5){
+ // Broad diffuse bounce on the short wall, matching the corner rather than a concentrated spot.
+ float h=max(0.0,1.441-vLedWorld.y);
+ float fade=exp(-2.2*vLedWorld.z)*exp(-1.6*h);
+ E=vec3(1.0,0.68,0.36)*2.1*fade;
+ }
  reflectedLight.directDiffuse+=ledEnabled*E*cornerBlend*BRDF_Diffuse_Lambert(material.diffuseColor);
  }
  `);
  };
- material.customProgramCacheKey=()=> 'finite-linear-led-v2';
+ material.customProgramCacheKey=()=> 'finite-linear-led-v3-'+(returnWall?'return':'main');
  material.needsUpdate=true;
  }
  // Install after construction, including metal fixtures and appliance surfaces.
@@ -686,12 +696,12 @@ function init3d(){
  addEndHinges();
  customAppliances();
  loadAppliances();
- kit.traverse(o=>{if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials)if(m&&m.isMeshPhysicalMaterial&&m!==MT.led)scene.userData.installLinearLED(m)}});
+ for(const m of [MT.splash,MT.top,MT.steel,MT.hobg])scene.userData.installLinearLED(m);scene.userData.installLinearLED(MT.splashReturn,true);
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='repeating-linear-gradient(0deg,transparent 0px,rgba(0,0,0,.13) 1px,transparent 3px,rgba(255,255,255,.09) 5px)';});
  camera.position.set(5.08,2.55,5.65);resize();
  controls.update();
- $('#gestureGuide').classList.add('play');tapGuideTimer=setTimeout(showTapGuide,6000);
- let d0;canvas.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
+ const guide=$('#gestureGuide');guide.addEventListener('animationend',e=>{if(e.target===guide){guide.classList.remove('play','tap');$('#gestureDim').classList.remove('active')}});$('#gestureDim').classList.add('active');guide.classList.add('play');tapGuideTimer=setTimeout(showTapGuide,6000);
+ let d0;canvas.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY];$('#gestureGuide').classList.remove('play','tap');$('#gestureDim').classList.remove('active')});
  canvas.addEventListener('pointerup',e=>{if(d0&&Math.hypot(e.clientX-d0[0],e.clientY-d0[1])<6)pick(e);d0=null});
  window.addEventListener('resize',resize);$('.mobile-sheet-toggle').addEventListener('click',()=>{const p=$('.panel'),b=$('.mobile-sheet-toggle');const closed=p.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!closed));b.querySelector('.sheet-action').textContent=closed?'Развернуть ▴':'Свернуть ▾';b.setAttribute('aria-label',closed?'Развернуть настройки':'Свернуть настройки');resize()});
  (function animate(){requestAnimationFrame(animate);frame();controls.update();renderer.render(scene,camera)})();
