@@ -104,11 +104,11 @@ function buildSpec(){
  // upper cabinets (flag up)
  const U={up:1};
  const upper=(side,a,b,label,depth=.33,hingeAtStart=false)=>{
- Q(side,'upper',a,1.45,0,a+T,2.25,depth,U);Q(side,'upper',b-T,1.45,0,b,2.25,depth,U);
- Q(side,'upper',a+T,1.45,.018,b-T,1.45+T,depth,U);
- Q(side,'upper',a+T,2.232,.018,b-T,2.25,depth,U);
- Q(side,'carc',a+T,1.84,.018,b-T,1.84+T,depth-.01,U);
- Q(side,'carc',a,1.45,0,b,2.25,.018,U);
+ Q(side,'upper',a,1.45,.019,a+T,2.25,depth,U);Q(side,'upper',b-T,1.45,.019,b,2.25,depth,U);
+ Q(side,'upper',a+T,1.45,.019,b-T,1.45+T,depth,U);
+ Q(side,'upper',a+T,2.232,.019,b-T,2.25,depth,U);
+ Q(side,'upper',a+T,1.84,.037,b-T,1.84+T,depth-.01,U);
+ Q(side,'upper',a+T,1.468,.019,b-T,2.232,.037,U);
  const h=hingeAtStart?a:b;els.push({type:'door',lab:label,hinge:side?[depth+.02,h]:[h,depth+.02],o:side?[depth+.02,h]:[h,depth+.02],ang:Math.PI/2,sgn:(side?-1:1)*(hingeAtStart?-1:1)});cur=els.length-1;
  Q(side,'upper',a+G,1.475,depth,b-G,2.25,depth+.02,U);cur=undefined;
  Q(side,'blk',a+G,1.45,depth,b-G,1.475,depth+.02,U);
@@ -116,7 +116,7 @@ function buildSpec(){
  // Closed blind corner, with matching facade and no decorative open shelf.
  // Open shelf niche with continuous backsplash, closed side and matching grey plinth.
  P('upper',.018,1.45,.018,.036,2.25,.35,U);
- P('upper',.036,1.475,.018,.332,2.232,.036,U);
+ P('upper',.036,1.493,.019,.35,1.84,.037,U);P('upper',.036,1.858,.019,.35,2.232,.037,U);
  P('upper',.036,1.475,.018,.35,1.493,.35,U);
  P('upper',.036,1.84,.018,.35,1.858,.35,U);
  P('upper',.036,2.232,.018,.35,2.25,.35,U);
