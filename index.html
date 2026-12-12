@@ -455,9 +455,30 @@ function toggle(e){cancelTapGuide();
  if(!e.open){const bl=blocker(spec,spec.els.indexOf(e));if(bl){toast('«'+e.lab+'» не откроется: мешает «'+bl+'». Сначала закройте его.');return}}
  e.open=e.open?0:1}
 function frame(){applianceDoors.forEach(e=>{e.t+=(e.open-e.t)*.16;if(e.micro)e.hinge.rotation.y=-Math.PI*.52*e.t;else e.hinge.rotation.x=Math.PI*.48*e.t});spec&&spec.els.forEach(e=>{const d=e.open-e.t;if(Math.abs(d)<.002)e.t=e.open;else e.t+=d*.16;
- if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t})}
+ if(e.type==='drawer')e.g.position.set(e.o[0]+e.dir[0]*e.travel*e.t,0,e.o[1]+e.dir[1]*e.travel*e.t);else e.g.rotation.y=e.ang*e.sgn*e.t});updateEndHinges()}
 
-const applianceDoors=[];
+const applianceDoors=[];const fridgeHinges=[];
+function addEndHinges(){
+ const coated=mat('#dedede',.42,.15),steel=mat('#96999b',.32,.7);
+ const box=(parent,w,h,d,x,y,z,m)=>{const a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);parent.add(a);a.raycast=()=>{};return a};
+ for(const e of spec.els.filter(e=>['Холодильник','Морозильная камера'].includes(e.lab))){
+ const p=spec.parts.find(p=>p.e===spec.els.indexOf(e)&&p.m==='front');
+ for(const top of [false,true]){
+ const y=top?p.b[4]-.012:p.b[1]+.012;
+ const pivot=new THREE.Vector3(e.o[0],y,e.o[1]);
+ // Narrow horizontal stamped hinge bracket, from cabinet jamb to actual rotation axis.
+ const fixed=box(kit,.088,.009,.025,.596,y,1.211,coated);
+ const pin=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.018,20),steel);pin.position.copy(pivot);kit.add(pin);pin.raycast=()=>{};
+ // Door-side leaf extends from the hinge pin to the internal end of the door.
+ const leaf=box(e.g,.059,.009,.033,-.027,y,.016,steel);
+ const cap=box(e.g,.046,.008,.039,-.041,y+(top?-.009:.009),.027,coated);
+ fridgeHinges.push({e,meshes:[fixed,pin,leaf,cap]});
+ }
+ }
+ updateEndHinges();
+}
+function updateEndHinges(){for(const h of fridgeHinges)for(const m of h.meshes)m.visible=h.e.t>.035;}
+
 
 let tapGuideTimer, tapGuideUsed=false;
 function showTapGuide(){
@@ -582,6 +603,7 @@ function init3d(){
 
  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
  build();
+ addEndHinges();
  customAppliances();
  loadAppliances();
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='repeating-linear-gradient(0deg,transparent 0px,rgba(0,0,0,.13) 1px,transparent 3px,rgba(255,255,255,.09) 5px)';});
