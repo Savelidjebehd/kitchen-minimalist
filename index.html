@@ -122,6 +122,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 .gesture-guide.tap{animation:gesture-tap 2.8s ease-in-out forwards}
 @keyframes gesture-tap{0%{opacity:0;transform:translate(-50%,-25%) scale(1.05)}15%,40%,65%{opacity:1;transform:translate(-50%,-50%) scale(.88)}27%,53%,78%{opacity:1;transform:translate(-50%,-40%) scale(1)}100%{opacity:0;transform:translate(-50%,-40%) scale(1)}}
 .selected-params{font-size:12px;line-height:1.55;margin:10px 0 14px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px}.selected-params dt{color:#74766f}.selected-params dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}.success-box{text-align:center;border-radius:26px;padding:32px 26px}.success-icon{width:96px;height:96px;display:block;margin:0 auto 20px;animation:success-in .35s ease-out both}.success-box h3{font-size:24px;line-height:1.2;letter-spacing:-.04em}.success-box .demo-disclaimer{font-size:12px;line-height:1.55;color:#74766f;margin:14px auto 4px;max-width:285px}.success-box .primary{margin-top:22px}@keyframes success-in{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){.success-icon{animation:none}}
+.modal-box[hidden]{display:none!important}.application-box{border-radius:26px;padding:26px}.application-box label{display:block;font-size:12px;font-weight:600;margin-top:12px}.application-box input{font-size:16px;min-height:44px}.application-box .secondary{width:100%;margin-top:8px}.application-box .demo-disclaimer{font-size:11px;color:#74766f}.application-box .primary{margin-top:8px}.modal{overflow:auto}.modal-box{max-height:calc(100dvh - 36px);overflow:auto}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
@@ -194,7 +195,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
     </aside>
   </div>
 </main>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="successTitle"><div class="modal-box success-box">
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="applicationTitle"><div class="modal-box application-box" id="applicationBox"><h3 id="applicationTitle">Заявка на расчёт кухни</h3><p>Оставьте контактные данные.</p><form id="applicationForm"><label for="clientName">Ваше имя</label><input id="clientName" name="name" autocomplete="given-name" placeholder="Введите имя" required maxlength="100"><label for="clientPhone">Номер телефона</label><input id="clientPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required maxlength="32"><p class="demo-disclaimer">Демо-версия: данные не отправляются.</p><button class="primary" type="submit">Отправить заявку</button><button class="secondary" type="button" id="cancelForm">Отмена</button></form></div><div class="modal-box success-box" id="successBox" hidden>
 <svg class="success-icon" viewBox="0 0 96 96" fill="none" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="#e9f6ed"/><circle cx="48" cy="48" r="33" fill="#26965b"/><path d="M32 48l11 11 22-23" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <h3 id="successTitle">Заявка отправлена, ожидайте ответа!</h3><p class="demo-disclaimer">Это демо-версия, заявка никуда не отправляется.</p><button class="primary" type="button" id="cancel">Продолжить настройку</button>
 </div></div><div class="toast" id="toast"></div>
@@ -212,7 +213,7 @@ function updatePrice(){$('#price').textContent=price().toLocaleString('ru-RU')+'
 function updateSelectedParams(){
  const selected=sel=>{const a=$(sel+' .active');return a?(a.getAttribute('aria-label')||a.textContent.trim()):'—'};
  const list=$('#selectedParams');list.replaceChildren();
- for(const [label,value] of [['Нижние фасады и пеналы',selected('#fronts')],['Верхние фасады',selected('#uppers')],['Столешница',selected('#tops')],['Фартук',selected('#backsplashes')],['Подсветка',$('#lighting').getAttribute('aria-pressed')==='true'?'Включена':'Выключена']]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;list.append(dt,dd)}
+ for(const [label,value] of [['Нижние фасады и пеналы',selected('#fronts')],['Верхние фасады',selected('#uppers')],['Столешница',selected('#tops')],['Фартук',selected('#backsplashes')]]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;list.append(dt,dd)}
 }
 let seed=48271;const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 function tex(cv){const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
@@ -270,7 +271,7 @@ function surf(m,c,w,st){m.map=null;m.bumpMap=null;m.roughnessMap=null;m.color.se
  else if(st&&c==='#d8d5ce'){m.map=whiteStoneTexture();m.color.set('#ffffff');m.roughness=.18;m.metalness=.02}
  if(m.map){m.bumpMap=m.map;m.bumpScale=w?.0015:.0007;}m.clearcoat=st&&!w?.72:w?.20:.12;m.clearcoatRoughness=st&&!w?.12:w?.42:.42;m.roughness=w?.49:st?Math.max(m.roughness,.24):.62;m.envMapIntensity=w?.55:st?.65:.30;m.needsUpdate=true}
 function mat(c,r,mt,o){return new THREE.MeshPhysicalMaterial(Object.assign({color:c,roughness:r,metalness:mt,envMapIntensity:.85},o||{}))}
-function applyColor(){surf(MT.front,fr.c,fr.w);surf(MT.upper,up.c,up.w);surf(MT.top,topC,0,1);surf(MT.splash,spC,spC==='#765039',1);MT.upperSide.color.set(up.c);MT.upperSide.map=up.w?wood(up.c):null;if(up.w)MT.upperSide.color.set('#ffffff');MT.upperSide.needsUpdate=true}
+function applyColor(){surf(MT.front,fr.c,fr.w);surf(MT.upper,up.c,up.w);surf(MT.top,topC,0,1);surf(MT.splash,spC,spC==='#765039',1);for(const m of [MT.splash,MT.top]){m.clearcoat=0;m.roughness=Math.max(m.roughness,.58);m.envMapIntensity=.22;m.specularIntensity=.15;}MT.upperSide.color.set(up.c);MT.upperSide.map=up.w?wood(up.c):null;if(up.w)MT.upperSide.color.set('#ffffff');MT.upperSide.needsUpdate=true}
 // SPEC
 //SPEC-START
 const T=.018,G=.003;
@@ -621,7 +622,7 @@ function init3d(){
  const key=new THREE.DirectionalLight(0xfff5e8,1.25);key.position.set(-3.5,5.5,5.8);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.bias=-.00032;key.shadow.normalBias=.002;key.shadow.radius=3;
  Object.assign(key.shadow.camera,{left:-3.4,right:3.4,top:3.4,bottom:-3.4});key.target.position.set(1.8,.5,1.2);scene.add(key,key.target);
  const fill=new THREE.DirectionalLight(0xffffff,.28);fill.position.set(-3.8,4.8,6.6);scene.add(fill);
- const warm=new THREE.PointLight(0xfff1df,.6,16,2);warm.position.set(1.8,3.3,2.2);scene.add(warm);
+ const warm=new THREE.HemisphereLight(0xfff1df,0xb8a99a,.15);scene.add(warm);
  const back=new THREE.DirectionalLight(0xfff8f1,.4);back.position.set(-5,4,-4);scene.add(back);
  // Studio reflection environment: real view-dependent PBR reflections, not painted highlights.
  const studio=new THREE.Scene();studio.background=new THREE.Color(0x303236);
@@ -705,8 +706,11 @@ function wire(){
  $('#lighting').addEventListener('click',()=>{const b=$('#lighting'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.textContent=on?'Подсветка включена':'Подсветка выключена';lights.forEach(l=>l.visible=on);glows.forEach(g=>g.visible=on);MT.led.emissiveIntensity=on?2.1:0;scene.userData.ledUniform.value=on?1:0;updateSelectedParams();});
  $('#closeDrawers').addEventListener('click',()=>{if(spec)spec.els.forEach(e=>e.open=0);applianceDoors.forEach(e=>e.open=0)});
  $('.home-link').addEventListener('click',()=>{camera.position.set(5.08,2.55,5.65);controls.target.set(1.78,1.12,1.12);controls.update()});
- const closeSuccess=()=>{$('#modal').classList.remove('open');$('#request').focus()};
- $('#request').addEventListener('click',()=>{$('#modal').classList.add('open');$('#cancel').focus()});
+ const closeSuccess=()=>{$('#modal').classList.remove('open');$('#applicationForm').reset();$('#clientPhone').setCustomValidity('');$('#clientName').setCustomValidity('');$('#request').focus()};
+ $('#request').addEventListener('click',()=>{$('#applicationBox').hidden=false;$('#successBox').hidden=true;$('#modal').setAttribute('aria-labelledby','applicationTitle');$('#modal').classList.add('open');$('#clientName').focus()});
+ $('#cancelForm').addEventListener('click',closeSuccess);
+ for(const id of ['#clientName','#clientPhone'])$(id).addEventListener('input',()=>$(id).setCustomValidity(''));
+ $('#applicationForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#clientName'),p=$('#clientPhone');n.setCustomValidity(n.value.trim()?'':'Введите имя');const digits=p.value.replace(/\D/g,'');p.setCustomValidity(digits.length>=7&&digits.length<=15&&/^[+\d\s().-]+$/.test(p.value)?'':'Введите корректный номер телефона');if(!e.currentTarget.reportValidity())return;e.currentTarget.reset();$('#applicationBox').hidden=true;$('#successBox').hidden=false;$('#modal').setAttribute('aria-labelledby','successTitle');$('#cancel').focus()});
  $('#cancel').addEventListener('click',closeSuccess);
  $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closeSuccess()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open'))closeSuccess()});
