@@ -277,18 +277,21 @@ function buildSpec(){
  P('splash',.015,.9,0,3.6,1.45,.015);P('splash',0,.9,.015,.015,1.45,1.2);
  // upper cabinets (flag up)
  const U={up:1};
- const upper=(side,a,b,label,depth=.33)=>{
- Q(side,'carc',a,1.45,0,a+T,2.25,depth,U);Q(side,'carc',b-T,1.45,0,b,2.25,depth,U);
- for(const y of [1.45,1.84,2.232])Q(side,'carc',a+T,y,.018,b-T,y+T,depth-.01,U);
+ const upper=(side,a,b,label,depth=.33,hingeAtStart=false)=>{
+ Q(side,'upper',a,1.45,0,a+T,2.25,depth,U);Q(side,'upper',b-T,1.45,0,b,2.25,depth,U);
+ Q(side,'upper',a+T,1.45,.018,b-T,1.45+T,depth,U);
+ Q(side,'upper',a+T,2.232,.018,b-T,2.25,depth,U);
+ Q(side,'carc',a+T,1.84,.018,b-T,1.84+T,depth-.01,U);
  Q(side,'carc',a,1.45,0,b,2.25,.018,U);
- const h=b;els.push({type:'door',lab:label,hinge:side?[depth+.02,h]:[h,depth+.02],o:side?[depth+.02,h]:[h,depth+.02],ang:Math.PI/2,sgn:side?-1:1});cur=els.length-1;
- Q(side,'upper',(a===0?.35:a)+G,1.475,depth,b-G,2.25,depth+.02,U);cur=undefined;
- // The perpendicular corner is concealed by the adjacent full-width facade.
+ const h=hingeAtStart?a:b;els.push({type:'door',lab:label,hinge:side?[depth+.02,h]:[h,depth+.02],o:side?[depth+.02,h]:[h,depth+.02],ang:Math.PI/2,sgn:(side?-1:1)*(hingeAtStart?-1:1)});cur=els.length-1;
+ Q(side,'upper',a+G,1.475,depth,b-G,2.25,depth+.02,U);cur=undefined;
  Q(side,'blk',a+G,1.45,depth,b-G,1.475,depth+.02,U);
  };
- upper(0,0,1.1125,'Объединённый угловой шкаф');
- for(let i=1;i<4;i++)upper(0,.6+i*.5125,.6+(i+1)*.5125,'Верхний шкаф '+(i+1));
- upper(1,.35,1.2,'Боковой верхний шкаф');
+ // Closed blind corner, with matching facade and no decorative open shelf.
+ P('upper',0,1.45,0,.35,2.25,.35,U);
+ upper(0,.35,1.1125,'Угловой верхний шкаф',.33,true);
+ for(let i=1;i<4;i++)upper(0,.6+i*.5125,.6+(i+1)*.5125,'Верхний шкаф '+(i+1),.33,false);
+ upper(1,.35,1.2,'Боковой верхний шкаф',.33,false);
  P('led',.02,1.442,.24,2.65,1.45,.26,U);P('led',.24,1.442,.6,.26,1.45,1.2,U);
  // hood
  P('splash',2.65,1.45,.001,3.6,2.5,.018);P('blk',2.75,1.45,.018,3.55,1.52,.5);P('blk',2.98,1.52,.018,3.32,2.5,.3);
@@ -414,9 +417,9 @@ function customAppliances(){
  for(const y of [border/2,dh-border/2])box(hinge,windowW,border,.032,cx,y,0,black);
  // Smoked optical pane: visible cavity, Fresnel reflections and real light transmission.
  const paneMat=new THREE.MeshPhysicalMaterial({
- color:new THREE.Color('#303034'),metalness:0,roughness:.025,transmission:.72,
+ color:new THREE.Color('#101013'),metalness:.65,roughness:.035,transmission:0,
  transparent:false,opacity:1,ior:1.52,reflectivity:.75,clearcoat:1,clearcoatRoughness:.015,
- envMap:scene.userData.glassEnv||scene.environment,envMapIntensity:1.15,side:THREE.DoubleSide
+ envMap:scene.userData.glassEnv||scene.environment,envMapIntensity:1.7,side:THREE.DoubleSide
  });
  const pane=new THREE.Mesh(new THREE.PlaneGeometry(windowW+.002,windowH+.002),paneMat);
  pane.position.set(cx,dh/2,.0175);hinge.add(pane);
@@ -471,7 +474,7 @@ function init3d(){
  const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(studio,.04).texture;
  const glassStudio=new THREE.Scene();glassStudio.background=new THREE.Color(0x080809);
  function reflectionPanel(w,h,x,y,z,power){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(power,power,power),side:THREE.DoubleSide}));p.position.set(x,y,z);p.lookAt(0,0,0);glassStudio.add(p)}
- reflectionPanel(1.05,4.2,4,1.8,2.4,5.0);reflectionPanel(2.4,.55,2.8,4,3,3.8);reflectionPanel(.45,3.4,4,1.7,-2.8,3.0);reflectionPanel(.8,2.7,-3.5,1.5,4,1.5);
+ reflectionPanel(1.05,4.2,4,1.8,2.4,5.0);reflectionPanel(2.2,1.5,4,-1.7,0,1.8);reflectionPanel(.28,3.8,5,0,-1.8,4.0);reflectionPanel(2.4,.55,2.8,4,3,3.8);reflectionPanel(.45,3.4,4,1.7,-2.8,3.0);reflectionPanel(.8,2.7,-3.5,1.5,4,1.5);
  scene.userData.glassEnv=pmrem.fromScene(glassStudio,.01).texture;pmrem.dispose();
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0xe9e9e9,roughness:.83,metalness:0,envMapIntensity:.36}));floor.rotation.x=-Math.PI/2;floor.position.y=-.012;floor.receiveShadow=true;scene.add(floor);
  const ao=document.createElement('canvas');ao.width=ao.height=256;const ac=ao.getContext('2d'),grad=ac.createRadialGradient(128,128,12,128,128,128);grad.addColorStop(0,'rgba(28,24,21,.48)');grad.addColorStop(.55,'rgba(28,24,21,.22)');grad.addColorStop(1,'rgba(28,24,21,0)');ac.fillStyle=grad;ac.fillRect(0,0,256,256);
