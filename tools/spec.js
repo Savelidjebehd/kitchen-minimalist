@@ -61,13 +61,12 @@ function buildSpec(){
  Q(side,'carc',a,1.45,0,b,2.25,.018,U);
  const h=b;els.push({type:'door',lab:label,hinge:side?[depth+.02,h]:[h,depth+.02],o:side?[depth+.02,h]:[h,depth+.02],ang:Math.PI/2,sgn:side?-1:1});cur=els.length-1;
  Q(side,'upper',(a===0?.35:a)+G,1.475,depth,b-G,2.25,depth+.02,U);cur=undefined;
- if(a===0)Q(side,'upper',a+G,1.475,depth,.35-G,2.25,depth+.02,U);
+ // The perpendicular corner is concealed by the adjacent full-width facade.
  Q(side,'blk',a+G,1.45,depth,b-G,1.475,depth+.02,U);
  };
- upper(0,0,.6,'Верхний угловой шкаф');
- for(let i=0;i<4;i++)upper(0,.6+i*.5125,.6+(i+1)*.5125,'Верхний шкаф '+(i+1));
- upper(1,.35,.6,'Угловой шкаф — боковая секция');
- upper(1,.6,1.2,'Боковой верхний шкаф');
+ upper(0,0,1.1125,'Объединённый угловой шкаф');
+ for(let i=1;i<4;i++)upper(0,.6+i*.5125,.6+(i+1)*.5125,'Верхний шкаф '+(i+1));
+ upper(1,.35,1.2,'Боковой верхний шкаф');
  P('led',.02,1.442,.24,2.65,1.45,.26,U);P('led',.24,1.442,.6,.26,1.45,1.2,U);
  // hood
  P('blk',2.75,1.45,0,3.55,1.52,.5);P('blk',3.02,1.52,0,3.28,2.5,.3);
