@@ -460,7 +460,7 @@ function build(){
  spec=buildSpec();spec.els.forEach(e=>{e.open=0;e.t=0;e.g=new THREE.Group();e.g.position.set(e.o[0],0,e.o[1]);kit.add(e.g)});
  MT.fridgeWhite=mat('#e2e4e6',.4,0);MT.fridgeSeal=mat('#727679',.8,0);MT.fridgeShelf=mat('#bed3db',.12,0,{transparent:true,opacity:.48,depthWrite:false,clearcoat:1});MT.fridgeBin=mat('#d1dce3',.24,0,{transparent:true,opacity:.62,depthWrite:false});MT.fridgeHandle=mat('#171719',.3,.55);MT.fridgeRail=mat('#c5c8ca',.26,.55);MT.fridgeLight=mat('#f5f9ff',.25,0,{emissive:'#dcecff',emissiveIntensity:.75});
  spec.parts.forEach(p=>{const b=p.b,geo=['front','upper','top','steel','glass','blk','hobg'].includes(p.m)?roundedBox(b[3]-b[0],b[4]-b[1],b[5]-b[2],p.m==='top'?.003:.0018):new THREE.BoxGeometry(b[3]-b[0],b[4]-b[1],b[5]-b[2]);uv(geo,b,p.g,p.m==='top'||p.m==='splash'?1.6:.8);
-  const m=new THREE.Mesh(geo,p.m==='splash'&&b[3]<=.019?MT.splashReturn:p.up&&p.m==='carc'&&p.e===undefined&&((b[3]-b[0])<.025||(b[5]-b[2])<.025)?MT.upperSide:MT[p.m]);m.castShadow=m.receiveShadow=true;const c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
+  const m=new THREE.Mesh(geo,p.m==='splash'&&b[3]<=.019?MT.splashReturn:p.up&&p.m==='carc'&&p.e===undefined&&((b[3]-b[0])<.025||(b[5]-b[2])<.025)?MT.upperSide:MT[p.m]);m.castShadow=!m.material.transparent&&p.m!=='led';m.receiveShadow=true;const c=[(b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2];
   if(p.e!==undefined){const e=spec.els[p.e];m.position.set(c[0]-e.o[0],c[1],c[2]-e.o[1]);e.g.add(m);m.userData.el=e}else{m.position.set(c[0],c[1],c[2]);kit.add(m)}
   if(p.e===undefined&&b[1]>=1.472-0.00001&&b[4]<=1.848+0.00001&&b[2]>=1.818-0.00001&&b[5]<=2.382+0.00001&&['app','steel','glass','dark','disp'].includes(p.m))m.userData.oldMicrowave=true;
   if(p.e===undefined){
@@ -503,7 +503,7 @@ function addDrawerRunners(){
  const mesh=(parent,side,u,y,start,end,w,h,m)=>{
  const length=end-start,mid=(start+end)/2;
  const o=new THREE.Mesh(new THREE.BoxGeometry(side?length:w,h,side?w:length),m);
- o.position.set(side?mid:u,y,side?u:mid);parent.add(o);o.raycast=()=>{};o.castShadow=true;return o;
+ o.position.set(side?mid:u,y,side?u:mid);parent.add(o);o.raycast=()=>{};o.castShadow=true;o.receiveShadow=true;return o;
  };
  for(const e of spec.els.filter(e=>e.type==='drawer'&&!e.requires)){
  const side=e.dir[0]===1,idx=spec.els.indexOf(e);
@@ -535,7 +535,7 @@ function updateDrawerRunners(){
 
 function addEndHinges(){
  const steel=mat('#a3a5a4',.36,.65),coat=mat('#dedede',.5,.1);
- const box=(parent,w,h,d,x,y,z,m)=>{const a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);parent.add(a);a.raycast=()=>{};return a};
+ const box=(parent,w,h,d,x,y,z,m)=>{const a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);parent.add(a);a.raycast=()=>{};a.castShadow=a.receiveShadow=true;return a};
  const rodGeo=new THREE.BoxGeometry(1,.008,.018);
  for(const e of spec.els.filter(e=>e.type==='door')){
  const p=spec.parts.find(p=>p.e===spec.els.indexOf(e)&&['front','upper'].includes(p.m));if(!p)continue;
@@ -547,7 +547,7 @@ function addEndHinges(){
  const local=anchor.sub(new THREE.Vector3(e.o[0],0,e.o[1]));
  box(kit,.021,.022,.021,fixed.x,y,fixed.z,coat);
  box(e.g,side?.012:.028,.022,side?.028:.012,local.x,y,local.z,coat);
- const arm=new THREE.Mesh(rodGeo,steel);kit.add(arm);arm.raycast=()=>{};
+ const arm=new THREE.Mesh(rodGeo,steel);kit.add(arm);arm.raycast=()=>{};arm.castShadow=arm.receiveShadow=true;
  for(const [parent,v] of [[kit,fixed],[e.g,local]]){const pin=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.014,16),steel);pin.position.copy(v);parent.add(pin);pin.raycast=()=>{}}
  fridgeHinges.push({e,fixed,local,arm});
  }
@@ -661,15 +661,15 @@ function init3d(){
  const canvas=$('#scene');scene=new THREE.Scene();scene.background=new THREE.Color('#eeeeee');scene.fog=new THREE.Fog('#eeeeee',12,45);
  camera=new THREE.PerspectiveCamera(34,1,.1,100);
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});textureLoader=new THREE.TextureLoader();
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.9));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.physicallyCorrectLights=true;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.9));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.physicallyCorrectLights=true;
  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
  controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.dampingFactor=.07;controls.target.set(1.88,1.15,1.15);controls.minDistance=2.55;controls.maxDistance=9.5;controls.maxPolarAngle=Math.PI/2.03;
  scene.add(new THREE.AmbientLight(0xfbf6ec,.12));scene.add(new THREE.HemisphereLight(0xfffaf1,0x928477,.38));
- const key=new THREE.DirectionalLight(0xfff5e8,1.25);key.position.set(-3.5,5.5,5.8);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.bias=-.00032;key.shadow.normalBias=.002;key.shadow.radius=3;
- Object.assign(key.shadow.camera,{left:-3.4,right:3.4,top:3.4,bottom:-3.4});key.target.position.set(1.8,.5,1.2);scene.add(key,key.target);
- const fill=new THREE.DirectionalLight(0xffffff,.28);fill.position.set(-3.8,4.8,6.6);scene.add(fill);
- const warm=new THREE.PointLight(0xfff1df,.6,16,2);warm.position.set(1.8,3.3,2.2);scene.add(warm);
- const back=new THREE.DirectionalLight(0xfff8f1,.4);back.position.set(-5,4,-4);scene.add(back);
+ const key=new THREE.DirectionalLight(0xfff5e8,1.25);key.position.set(-3.5,5.5,5.8);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.bias=-.000045;key.shadow.normalBias=.0008;key.shadow.radius=3.5;key.shadow.autoUpdate=true;
+ Object.assign(key.shadow.camera,{left:-3.4,right:3.4,top:3.4,bottom:-3.4,near:.5,far:16});key.shadow.camera.updateProjectionMatrix();key.target.position.set(1.8,.5,1.2);scene.add(key,key.target);
+ const fill=new THREE.DirectionalLight(0xffffff,.28);fill.position.set(-3.8,4.8,6.6);fill.target.position.set(1.8,1,1.1);fill.castShadow=true;fill.shadow.mapSize.set(window.innerWidth<=760?1024:2048,window.innerWidth<=760?1024:2048);fill.shadow.bias=-.00005;fill.shadow.normalBias=.001;fill.shadow.radius=4;Object.assign(fill.shadow.camera,{left:-3.5,right:3.5,top:3.5,bottom:-3.5,near:.5,far:16});fill.shadow.camera.updateProjectionMatrix();scene.add(fill,fill.target);
+ const warm=new THREE.PointLight(0xfff1df,.24,16,2);warm.position.set(1.8,3.3,2.2);scene.add(warm);
+ const back=new THREE.DirectionalLight(0xfff8f1,.12);back.position.set(-5,4,-4);scene.add(back);
  // Studio reflection environment: real view-dependent PBR reflections, not painted highlights.
  const studio=new THREE.Scene();studio.background=new THREE.Color(0x303236);
  function softbox(w,h,x,y,z,power){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(power,power,power),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);studio.add(m)}
@@ -730,7 +730,7 @@ function init3d(){
  // Install after construction, including metal fixtures and appliance surfaces.
  scene.userData.installLinearLED=installLinearLED;
  scene.userData.ledUniform=ledUniform;
- const rim=new THREE.DirectionalLight(0xffffff,.55);rim.position.set(1.4,5,-5);scene.add(rim);
+ const rim=new THREE.DirectionalLight(0xffffff,.18);rim.position.set(1.4,5,-5);scene.add(rim);
 
  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
  build();
@@ -738,6 +738,7 @@ function init3d(){
  addDrawerRunners();
  customAppliances();
  loadAppliances();
+ for(const e of spec.els)e.g.traverse(m=>{if(m.isMesh&&m.material&&!m.material.transparent){m.castShadow=true;m.receiveShadow=true}});
  for(const m of [MT.splash,MT.top,MT.steel,MT.hobg])scene.userData.installLinearLED(m);scene.userData.installLinearLED(MT.splashReturn,true);
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='repeating-linear-gradient(0deg,transparent 0px,rgba(0,0,0,.13) 1px,transparent 3px,rgba(255,255,255,.09) 5px)';});
  resetView();resize();
