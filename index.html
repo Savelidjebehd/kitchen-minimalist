@@ -95,17 +95,17 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 @media(max-width:760px){.panel{max-height:none}.panel-content{overflow:visible}.viewer{height:58vh;min-height:360px}}
 @media(min-width:761px){header{background:transparent;border:0;pointer-events:none}header button{pointer-events:auto}main{padding:0;height:100%;position:absolute;inset:0}.layout{max-width:none}.panel{top:18px;right:24px;bottom:18px}.viewer{inset:0}.gesture-guide{left:38%}}
 /* Mobile: the 3D world fills the viewport, with a collapsible control sheet. */
-.mobile-sheet-toggle{display:none}
+.mobile-sheet-toggle,.sheet-chevron{display:none}
 @media(max-width:760px){
  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
  header{position:fixed;inset:0 0 auto;height:64px;padding:env(safe-area-inset-top,0px) 14px 0;pointer-events:none;grid-template-columns:1fr 2fr 1fr}
- header button{pointer-events:auto;font-size:12px}
+ header button{pointer-events:auto;font-size:12px}header .home-link{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;line-height:1} .back-label{display:none}.back-arrow{font-size:30px;font-weight:500;line-height:1}.brand{align-self:center;white-space:nowrap}header{grid-template-columns:44px minmax(0,1fr) 44px}
  .brand{font-size:12px;letter-spacing:.08em}.brand span{letter-spacing:.15em}
  main{position:fixed;inset:0;height:100%;height:100dvh;min-height:0;padding:0}
  .layout{display:block;height:100%;max-width:none;margin:0}
  .viewer{position:absolute;inset:0;height:100%;min-height:0;max-height:none;overflow:hidden}
  #scene{width:100%;height:100%}
- .panel{position:absolute;inset:auto 10px max(10px,env(safe-area-inset-bottom)) 10px;width:auto;max-width:none;height: min(45dvh,430px);max-height:calc(100dvh - 90px);min-height:0;border-radius:22px;gap:0;transition:height .25s ease}
+ .panel{position:absolute;inset:auto 10px max(10px,env(safe-area-inset-bottom)) 10px;width:auto;max-width:none;height: min(61dvh,620px);max-height:calc(100dvh - 90px);min-height:0;border-radius:22px;gap:0;transition:height .25s ease}
  .panel-head{padding:10px 16px 12px;flex-shrink:0;background:#171917}
  .panel-head h2{font-size:20px}.panel-head .sub{display:none}
  .mobile-sheet-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;background:none;color:white;border:0;text-align:left;padding:3px 0 7px;font-size:12px}
@@ -115,9 +115,9 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
  .swatches{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.swatch{width:40px;height:40px}
  .choice-row{gap:6px}.choice{padding:9px 5px;font-size:11px;min-height:44px}
  .total{margin-top:12px;padding:14px}.price{font-size:32px}.foot{display:none}
- .panel.collapsed{height:66px}.panel.collapsed .panel-content{visibility:hidden}
+ .panel.collapsed{height:48px;width:76px;left:calc(50% - 38px);right:auto;border-radius:24px}.panel.collapsed .panel-content,.panel.collapsed h2,.panel.collapsed .sheet-label,.panel.collapsed .sheet-action{display:none}.panel.collapsed .panel-head{padding:0;height:100%}.panel.collapsed .mobile-sheet-toggle{height:100%;padding:0;justify-content:center}.panel.collapsed .mobile-sheet-toggle:before{display:none}.panel.collapsed .sheet-chevron{display:block;font-size:30px;line-height:1;transform:translateY(4px)}
  .gesture-guide{top:29%;left:50%}
- .toast{bottom:calc(46dvh + 16px);width:max-content;max-width:90vw;text-align:center}
+ .toast{bottom:calc(min(61dvh,620px) + 22px);width:max-content;max-width:90vw;text-align:center}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -131,7 +131,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 <body>
 
 <header>
-  <button class="home-link" type="button" aria-label="Вернуть исходный ракурс">← Общий вид</button>
+  <button class="home-link" type="button" aria-label="Вернуть исходный ракурс"><span class="back-arrow" aria-hidden="true">←</span><span class="back-label"> Общий вид</span></button>
   <div class="brand"><span>КУХОННЫЕ ПРОСТРАНСТВА</span>KITCHEN MINIMALIST</div>
 </header>
 <main>
@@ -146,7 +146,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
       </div>
     </section>
     <aside class="panel">
-      <div class="panel-head"><button type="button" class="mobile-sheet-toggle" aria-expanded="true">Материалы и настройки <span>Свернуть ▾</span></button><h2>Настройте свою кухню</h2><p class="sub">Реалистичные материалы, мягкий свет и премиальная подача в стиле Kitchen Minimalist</p></div>
+      <div class="panel-head"><button type="button" class="mobile-sheet-toggle" aria-expanded="true"><span class="sheet-label">Материалы и настройки</span><span class="sheet-action">Свернуть ▾</span><span class="sheet-chevron" aria-hidden="true">⌃</span></button><h2>Настройте свою кухню</h2><p class="sub">Реалистичные материалы, мягкий свет и премиальная подача в стиле Kitchen Minimalist</p></div>
       <div class="panel-content">
         <p class="sub">Выберите материалы и оттенки, чтобы адаптировать внешний вид модели. Панель увеличена, чтобы вся настройка читалась легче и выглядела ближе к референсу.</p>
         <div class="group">
@@ -301,8 +301,7 @@ function buildSpec(){
  for(const u of [u0-.009,u1])Q(1,'fridgeRail',u,y-.009,z0,u+.009,y,z1);
  };
  for(let i=0;i<3;i++)fridgeDrawer(1.30,1.751,.16+i*.185,.159,'Ящик морозилки '+(i+1),'Морозильная камера');
- fridgeDrawer(1.34,1.480,.778,.196,'Левый ящик для овощей','Холодильник');
- fridgeDrawer(1.520,1.745,.778,.196,'Правый ящик для овощей','Холодильник');
+ fridgeDrawer(1.34,1.745,.778,.196,'Ящик для овощей','Холодильник');
  Q(1,'fridgeWhite',1.245,1.985,.12,1.755,2.025,.30);
  Q(1,'fridgeLight',1.29,1.981,.145,1.71,1.986,.275);
  Q(1,'front',1.2,2.07,0,1.8,2.09,.57);
@@ -574,14 +573,14 @@ function init3d(){
  $('#gestureGuide').classList.add('play');
  let d0;canvas.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY]});
  canvas.addEventListener('pointerup',e=>{if(d0&&Math.hypot(e.clientX-d0[0],e.clientY-d0[1])<6)pick(e);d0=null});
- window.addEventListener('resize',resize);$('.mobile-sheet-toggle').addEventListener('click',()=>{const p=$('.panel'),b=$('.mobile-sheet-toggle');const closed=p.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!closed));b.querySelector('span').textContent=closed?'Развернуть ▴':'Свернуть ▾';resize()});
+ window.addEventListener('resize',resize);$('.mobile-sheet-toggle').addEventListener('click',()=>{const p=$('.panel'),b=$('.mobile-sheet-toggle');const closed=p.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!closed));b.querySelector('.sheet-action').textContent=closed?'Развернуть ▴':'Свернуть ▾';b.setAttribute('aria-label',closed?'Развернуть настройки':'Свернуть настройки');resize()});
  (function animate(){requestAnimationFrame(animate);frame();controls.update();renderer.render(scene,camera)})();
 }
 function pick(e){
  const r=$('#scene').getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;
  raycaster.setFromCamera(mouse,camera);const h=raycaster.intersectObjects(kit.children,true).find(h=>h.object.visible);
  if(h&&h.object.userData.applianceDoor){const d=h.object.userData.applianceDoor;d.open=d.open?0:1;return}if(h&&h.object.userData.el)toggle(h.object.userData.el)}
-function resize(){if(!renderer)return;const w=$('#scene').clientWidth,h=$('#scene').clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();const pw=window.innerWidth>760?($('.panel').offsetWidth||700):0;if(w>760){camera.setViewOffset(w,h,Math.round(pw*.56),0,w,h)}const usable=w>760?w-pw*.98:w;const mobile=w<=760;const sheet=mobile?($('.panel').classList.contains('collapsed')?66:Math.min(h*.45,430)):0;if(mobile)camera.setViewOffset(w,h,0,Math.round(sheet*.48),w,h);camera.fov=Math.max(31,2*Math.atan(Math.tan(15.5*Math.PI/180)*Math.max(1,h*1.12/usable))*180/Math.PI);camera.updateProjectionMatrix()}
+function resize(){if(!renderer)return;const w=$('#scene').clientWidth,h=$('#scene').clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();const pw=window.innerWidth>760?($('.panel').offsetWidth||700):0;if(w>760){camera.setViewOffset(w,h,Math.round(pw*.56),0,w,h)}const usable=w>760?w-pw*.98:w;const mobile=w<=760;const sheet=mobile?($('.panel').classList.contains('collapsed')?48:Math.min(h*.61,620)):0;if(mobile)camera.setViewOffset(w,h,0,Math.round(sheet*.48),w,h);camera.fov=Math.max(31,2*Math.atan(Math.tan(15.5*Math.PI/180)*Math.max(1,h*1.12/usable))*180/Math.PI);camera.updateProjectionMatrix()}
 function pickSw(sel,fn){$(sel).addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;fn(b);$$(sel+' button').forEach(x=>x.classList.toggle('active',x===b));applyColor()})}
 function wire(){
  pickSw('#fronts',b=>fr={c:b.dataset.color,w:b.dataset.wood==='1'});
