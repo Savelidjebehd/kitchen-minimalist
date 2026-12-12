@@ -740,7 +740,7 @@ function init3d(){
  loadAppliances();
  for(const m of [MT.splash,MT.top,MT.steel,MT.hobg])scene.userData.installLinearLED(m);scene.userData.installLinearLED(MT.splashReturn,true);
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='repeating-linear-gradient(0deg,transparent 0px,rgba(0,0,0,.13) 1px,transparent 3px,rgba(255,255,255,.09) 5px)';});
- camera.position.set(5.08,2.55,5.65);resize();
+ resetView();resize();
  controls.update();
  const guide=$('#gestureGuide');guide.addEventListener('animationend',e=>{if(e.target!==guide)return;const first=guide.classList.contains('play');finishGuide();if(first&&!tapGuideUsed)tapGuideTimer=setTimeout(showTapGuide,3000)});firstGuideTimer=setTimeout(startRotationGuide,2000);
  let d0;canvas.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY];if($('#gestureGuide').classList.contains('play')){finishGuide();tapGuideTimer=setTimeout(showTapGuide,3000)}else if($('#gestureGuide').classList.contains('tap'))cancelTapGuide()});
@@ -752,6 +752,7 @@ function pick(e){
  const r=$('#scene').getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;
  raycaster.setFromCamera(mouse,camera);const h=raycaster.intersectObjects(kit.children,true).find(h=>h.object.visible);
  if(h&&h.object.userData.applianceDoor){cancelTapGuide();const d=h.object.userData.applianceDoor;d.open=d.open?0:1;return}if(h&&h.object.userData.el)toggle(h.object.userData.el)}
+function resetView(){controls.target.set(1.88,1.16,1.30);camera.position.set(6.16,1.83,9.42)}
 function resize(){if(!renderer)return;const w=$('#scene').clientWidth,h=$('#scene').clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();const pw=window.innerWidth>760?($('.panel').offsetWidth||700):0;if(w>760){camera.setViewOffset(w,h,Math.round(pw*.56),0,w,h)}const usable=w>760?w-pw*.98:w;const mobile=w<=760;const sheet=mobile?($('.panel').classList.contains('collapsed')?48:$('.panel').classList.contains('guide-lowered')?Math.min(h*.19,145):Math.min(h*.61,620)):0;if(mobile)camera.setViewOffset(w,h,0,Math.round(sheet*.48),w,h);camera.fov=Math.max(31,2*Math.atan(Math.tan(15.5*Math.PI/180)*Math.max(1,h*1.12/usable))*180/Math.PI);camera.updateProjectionMatrix()}
 function pickSw(sel,fn){$(sel).addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;fn(b);$$(sel+' button').forEach(x=>x.classList.toggle('active',x===b));applyColor();updateSelectedParams()})}
 function wire(){
@@ -760,7 +761,7 @@ function wire(){
  pickSw('#tops',b=>topC=b.dataset.color);pickSw('#backsplashes',b=>spC=b.dataset.color);
  $('#lighting').addEventListener('click',()=>{const b=$('#lighting'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.textContent=on?'Подсветка включена':'Подсветка выключена';lights.forEach(l=>l.visible=on);glows.forEach(g=>g.visible=on);MT.led.emissiveIntensity=on?2.1:0;scene.userData.ledUniform.value=on?1:0;updateSelectedParams();});
  $('#closeDrawers').addEventListener('click',()=>{if(spec)spec.els.forEach(e=>e.open=0);applianceDoors.forEach(e=>e.open=0)});
- $('.home-link').addEventListener('click',()=>{camera.position.set(5.08,2.55,5.65);controls.target.set(1.78,1.12,1.12);controls.update()});
+ $('.home-link').addEventListener('click',()=>{resetView();controls.update()});
  const closeSuccess=()=>{$('#modal').classList.remove('open');$('#applicationForm').reset();$('#clientPhone').setCustomValidity('');$('#clientName').setCustomValidity('');$('#request').focus()};
  $('#request').addEventListener('click',()=>{$('#applicationBox').hidden=false;$('#successBox').hidden=true;$('#modal').setAttribute('aria-labelledby','applicationTitle');$('#modal').classList.add('open');$('#clientName').focus()});
  $('#cancelForm').addEventListener('click',closeSuccess);
