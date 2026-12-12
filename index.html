@@ -125,6 +125,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 .modal-box[hidden]{display:none!important}.application-box{border-radius:26px;padding:26px}.application-box label{display:block;font-size:12px;font-weight:600;margin-top:12px}.application-box input{font-size:16px;min-height:44px}.application-box .secondary{width:100%;margin-top:8px}.application-box .demo-disclaimer{font-size:11px;color:#74766f}.application-box .primary{margin-top:8px}.modal{overflow:auto}.modal-box{max-height:calc(100dvh - 36px);overflow:auto}
 .gesture-caption{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(240px,72vw);padding:9px 13px;border-radius:12px;background:rgba(25,27,24,.94);color:#fff;font-size:12px;font-weight:600;line-height:1.35;text-align:center;box-shadow:0 4px 14px #0002;white-space:normal}.gesture-guide.tap .gesture-caption{max-width:min(220px,70vw)}@media(max-width:760px){.gesture-caption{font-size:11px;padding:8px 11px}}
 .gesture-dim{position:absolute;inset:0;z-index:1;background:rgba(15,17,16,.48);opacity:0;pointer-events:none;transition:opacity .28s ease}.gesture-dim.active{opacity:1}.gesture-guide{z-index:2}.gesture-caption{background:#171917;box-shadow:0 6px 20px #0005}.gesture-guide svg{filter:drop-shadow(0 2px 6px #0006)}@media(prefers-reduced-motion:reduce){.gesture-dim{transition:none}}
+@media(max-width:760px){.panel:not(.collapsed).guide-lowered{transform:translateY(calc(min(61dvh,620px) - min(19dvh,145px)));transition:transform .4s ease,height .25s ease}.panel{transition:transform .4s ease,height .25s ease}.gesture-guide{top:43%}.panel.guide-lowered .panel-content{pointer-events:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
@@ -256,16 +257,18 @@ function graniteTexture(){
 }
 function whiteStoneTexture(){
  if(cache.whiteVeined)return cache.whiteVeined;
- const [cv,x]=cvs('#f6f5f2');const n=cv.width;let seed=7139;
+ const [cv,x]=cvs('#eeede9');const n=cv.width;let seed=7139;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(let i=0;i<950;i++){const r=12+rand()*65,px=rand()*n,py=rand()*n;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(155,154,149,.045)');g.addColorStop(1,'rgba(155,154,149,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}
+ // Soft calcite clouds with irregular, sparse, low-contrast mineral veins.
+ for(let i=0;i<420;i++){const r=18+rand()*85,px=rand()*n,py=rand()*n;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,i%3?'rgba(147,148,145,.027)':'rgba(255,255,255,.09)');g.addColorStop(1,'rgba(160,160,160,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}
  function stroke(pts,w,col,blur=0){x.beginPath();x.moveTo(...pts[0]);for(const p of pts.slice(1))x.lineTo(...p);x.strokeStyle=col;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';x.shadowColor=col;x.shadowBlur=blur;x.stroke();x.shadowBlur=0}
- const nodes=[[[-20,65],[85,100],[123,206],[232,245],[300,356],[423,375],[540,470]],[[120,-20],[165,72],[85,100],[25,180],[-15,245]],[[360,-20],[288,102],[330,180],[232,245]],[[540,115],[440,148],[330,180],[365,265],[423,375]],[[30,540],[98,450],[165,392],[123,206]],[[300,356],[260,460],[310,540]]];
- for(let k=0;k<nodes.length;k++){const pts=[];const path=nodes[k];for(let j=1;j<path.length;j++){const A=path[j-1],B=path[j];for(let i=0;i<14;i++){const t=i/14;pts.push([A[0]+(B[0]-A[0])*t+Math.sin(i*1.7)*3+(rand()-.5)*5,A[1]+(B[1]-A[1])*t+Math.sin(i*.8)*4+(rand()-.5)*5])}}pts.push(path[path.length-1]);
- stroke(pts,17,'rgba(132,132,129,.12)',12);stroke(pts,5,'rgba(125,126,126,.23)',3);stroke(pts,1.3,'rgba(107,109,111,.35)');
- if(k%2===0){for(let i=0;i<pts.length-1;i++){if(rand()<.24)continue;const p=pts[i],q=pts[i+1];stroke([p,q],1+rand()*2.2,'rgba(181,150,60,.60)');for(let z=0;z<5;z++){const t=rand();x.fillStyle=rand()>.5?'#b59a43':'#e5d28b';x.globalAlpha=.35+rand()*.45;x.fillRect(p[0]+(q[0]-p[0])*t+(rand()-.5)*6,p[1]+(q[1]-p[1])*t+(rand()-.5)*6,.4+rand()*1.5,.5+rand()*1.3)}x.globalAlpha=1}}
+ for(let k=0;k<4;k++){
+ const pts=[];let y=-170+k*205+rand()*50;const phase=rand()*6.28;
+ for(let i=0;i<75;i++){const px=-25+i*8;y+=4.5+Math.sin(i*.17+phase)*3+(rand()-.5)*8;pts.push([px,y+Math.sin(i*.6)*2]);}
+ stroke(pts,13,'rgba(128,130,130,.075)',9);stroke(pts,3.8,'rgba(118,121,123,.14)',3);stroke(pts,.85,'rgba(108,111,113,.20)',.5);
+ for(const j of [16,43]){let [px,py]=pts[j];const branch=[[px,py]];for(let i=0;i<13;i++){px+=5+rand()*4;py-=2+rand()*5;branch.push([px,py])}stroke(branch,2.4,'rgba(128,130,131,.08)',2);stroke(branch,.6,'rgba(120,123,124,.12)')}
  }
- const t=tex(cv);t.repeat.set(1.05,1.05);return cache.whiteVeined=t;
+ const t=tex(cv);t.repeat.set(.92,.92);return cache.whiteVeined=t;
 }
 function surf(m,c,w,st){m.map=null;m.bumpMap=null;m.roughnessMap=null;m.color.set(c);m.roughness=.46;m.metalness=.02;m.envMapIntensity=.75;
  if(w){m.map=wood(c);m.color.set('#ffffff');m.roughness=.44;m.metalness=.015}
@@ -562,19 +565,22 @@ function updateEndHinges(){
  }
 }
 
-let tapGuideTimer, tapGuideUsed=false;
+let tapGuideTimer, firstGuideTimer, tapGuideUsed=false;
+function setGuidePanel(active){$('.panel').classList.toggle('guide-lowered',active);resize()}
+function finishGuide(){const g=$('#gestureGuide');g.classList.remove('play','tap');$('#gestureDim').classList.remove('active');setGuidePanel(false)}
+function startRotationGuide(){if(tapGuideUsed)return;setGuidePanel(true);$('#gestureDim').classList.add('active');$('#gestureGuide').classList.add('play')}
 function showTapGuide(){
  if(tapGuideUsed)return;
  const e=spec.els.find(e=>e.lab==='Верхний шкаф 3');if(!e)return;
  const p=spec.parts.find(p=>p.e===spec.els.indexOf(e)&&p.m==='upper');if(!p)return;
- camera.updateMatrixWorld();
+ setGuidePanel(true);camera.updateMatrixWorld();
  const b=p.b,v=new THREE.Vector3((b[0]+b[3])/2,(b[1]+b[4])/2,b[5]).project(camera);
  const g=$('#gestureGuide'),canvas=$('#scene');
  const x=(v.x+1)*canvas.clientWidth/2,y=(1-v.y)*canvas.clientHeight/2;
- if(x<35||x>canvas.clientWidth-35||y<35||y>canvas.clientHeight-35)return;
+ if(x<35||x>canvas.clientWidth-35||y<35||y>canvas.clientHeight-35){setGuidePanel(false);return;}
  g.style.left=x+'px';g.style.top=y+'px';$('#gestureCaption').textContent='Нажимайте на дверцы и ящики, чтобы открыть их';g.classList.remove('play');g.classList.add('tap');$('#gestureDim').classList.add('active');
 }
-function cancelTapGuide(){tapGuideUsed=true;clearTimeout(tapGuideTimer);$('#gestureGuide').classList.remove('tap');$('#gestureDim').classList.remove('active')}
+function cancelTapGuide(){tapGuideUsed=true;clearTimeout(firstGuideTimer);clearTimeout(tapGuideTimer);finishGuide()}
 
 function customAppliances(){
  const black=mat('#090909',.3,.15,{clearcoat:.38,clearcoatRoughness:.13,envMapIntensity:.55});
@@ -736,8 +742,8 @@ function init3d(){
  applyColor();$$('.swatch[data-wood="1"]').forEach(b=>{b.style.backgroundImage='repeating-linear-gradient(0deg,transparent 0px,rgba(0,0,0,.13) 1px,transparent 3px,rgba(255,255,255,.09) 5px)';});
  camera.position.set(5.08,2.55,5.65);resize();
  controls.update();
- const guide=$('#gestureGuide');guide.addEventListener('animationend',e=>{if(e.target===guide){guide.classList.remove('play','tap');$('#gestureDim').classList.remove('active')}});$('#gestureDim').classList.add('active');guide.classList.add('play');tapGuideTimer=setTimeout(showTapGuide,6000);
- let d0;canvas.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY];$('#gestureGuide').classList.remove('play','tap');$('#gestureDim').classList.remove('active')});
+ const guide=$('#gestureGuide');guide.addEventListener('animationend',e=>{if(e.target!==guide)return;const first=guide.classList.contains('play');finishGuide();if(first&&!tapGuideUsed)tapGuideTimer=setTimeout(showTapGuide,3000)});firstGuideTimer=setTimeout(startRotationGuide,2000);
+ let d0;canvas.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY];if($('#gestureGuide').classList.contains('play')){finishGuide();tapGuideTimer=setTimeout(showTapGuide,3000)}else if($('#gestureGuide').classList.contains('tap'))cancelTapGuide()});
  canvas.addEventListener('pointerup',e=>{if(d0&&Math.hypot(e.clientX-d0[0],e.clientY-d0[1])<6)pick(e);d0=null});
  window.addEventListener('resize',resize);$('.mobile-sheet-toggle').addEventListener('click',()=>{const p=$('.panel'),b=$('.mobile-sheet-toggle');const closed=p.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!closed));b.querySelector('.sheet-action').textContent=closed?'Развернуть ▴':'Свернуть ▾';b.setAttribute('aria-label',closed?'Развернуть настройки':'Свернуть настройки');resize()});
  (function animate(){requestAnimationFrame(animate);frame();controls.update();renderer.render(scene,camera)})();
@@ -746,7 +752,7 @@ function pick(e){
  const r=$('#scene').getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;
  raycaster.setFromCamera(mouse,camera);const h=raycaster.intersectObjects(kit.children,true).find(h=>h.object.visible);
  if(h&&h.object.userData.applianceDoor){cancelTapGuide();const d=h.object.userData.applianceDoor;d.open=d.open?0:1;return}if(h&&h.object.userData.el)toggle(h.object.userData.el)}
-function resize(){if(!renderer)return;const w=$('#scene').clientWidth,h=$('#scene').clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();const pw=window.innerWidth>760?($('.panel').offsetWidth||700):0;if(w>760){camera.setViewOffset(w,h,Math.round(pw*.56),0,w,h)}const usable=w>760?w-pw*.98:w;const mobile=w<=760;const sheet=mobile?($('.panel').classList.contains('collapsed')?48:Math.min(h*.61,620)):0;if(mobile)camera.setViewOffset(w,h,0,Math.round(sheet*.48),w,h);camera.fov=Math.max(31,2*Math.atan(Math.tan(15.5*Math.PI/180)*Math.max(1,h*1.12/usable))*180/Math.PI);camera.updateProjectionMatrix()}
+function resize(){if(!renderer)return;const w=$('#scene').clientWidth,h=$('#scene').clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();const pw=window.innerWidth>760?($('.panel').offsetWidth||700):0;if(w>760){camera.setViewOffset(w,h,Math.round(pw*.56),0,w,h)}const usable=w>760?w-pw*.98:w;const mobile=w<=760;const sheet=mobile?($('.panel').classList.contains('collapsed')?48:$('.panel').classList.contains('guide-lowered')?Math.min(h*.19,145):Math.min(h*.61,620)):0;if(mobile)camera.setViewOffset(w,h,0,Math.round(sheet*.48),w,h);camera.fov=Math.max(31,2*Math.atan(Math.tan(15.5*Math.PI/180)*Math.max(1,h*1.12/usable))*180/Math.PI);camera.updateProjectionMatrix()}
 function pickSw(sel,fn){$(sel).addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;fn(b);$$(sel+' button').forEach(x=>x.classList.toggle('active',x===b));applyColor();updateSelectedParams()})}
 function wire(){
  pickSw('#fronts',b=>fr={c:b.dataset.color,w:b.dataset.wood==='1'});
