@@ -96,7 +96,7 @@ function buildSpec(){
  // hob body + glass
  P('blk',2.87,.78,.065,3.43,.9,.555);P('hobg',2.865,.9,.06,3.435,.904,.56);
  // splashbacks
- P('splash',.015,.9,0,3.6,1.45,.015);P('splash',0,.9,.015,.015,1.45,1.2);
+ P('splash',.018,.9,0,3.6,2.5,.018);P('splash',0,.9,.018,.018,2.5,1.2);
  // upper cabinets (flag up)
  const U={up:1};
  const upper=(side,a,b,label,depth=.33,hingeAtStart=false)=>{
@@ -110,11 +110,12 @@ function buildSpec(){
  Q(side,'blk',a+G,1.45,depth,b-G,1.475,depth+.02,U);
  };
  // Closed blind corner, with matching facade and no decorative open shelf.
- // Open corner shelf instead of the inaccessible solid block.
- P('upper',0,1.45,0,.35,1.468,.33,U);
- P('upper',0,1.84,0,.35,1.858,.33,U);
- P('upper',0,2.232,0,.35,2.25,.33,U);
- P('upper',0,1.468,0,.35,2.232,.018,U);
+ // Open shelf niche with continuous backsplash, closed side and matching grey plinth.
+ P('upper',.018,1.45,.018,.036,2.25,.33,U);
+ P('upper',.036,1.475,.018,.35,1.493,.35,U);
+ P('upper',.036,1.84,.018,.35,1.858,.35,U);
+ P('upper',.036,2.232,.018,.35,2.25,.35,U);
+ P('blk',.018,1.45,.33,.35,1.475,.35,U);
  upper(0,.35,1.1125,'Угловой верхний шкаф',.33,true);
  for(let i=1;i<4;i++)upper(0,.6+i*.5125,.6+(i+1)*.5125,'Верхний шкаф '+(i+1),.33,false);
  // No upper cabinet on the short run next to the appliance tower.
