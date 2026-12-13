@@ -135,6 +135,41 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
  .group-title{font-size:13px}.choice-row{gap:6px}.choice{padding:8px 4px;font-size:12px;overflow-wrap:anywhere}
  .price{font-size:30px}
 }
+#quote{background:#f5f4ef;border:1px solid #e8e5db;border-radius:16px;padding:14px;margin:12px 0}
+#quote label,.between{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:13px}
+#quote output{font-size:16px}#meters{width:100%;accent-color:#335748;margin:12px 0 4px}
+#quote small,.hint{display:block;color:#65695f;font-size:11px;line-height:1.45}
+.offer{flex:none;padding:12px 18px 16px;border-top:1px solid #e8e5df;background:white}
+.offer strong{font-size:22px;letter-spacing:-.7px}.offer .primary{margin:8px 0 0;padding:13px;background:#224b3d;border-radius:12px}
+#rate{font-weight:500;font-size:11px;color:#4e6058}
+#help,#consult{position:fixed;left:22px;bottom:22px;z-index:7;box-shadow:0 12px 46px #1c292126}
+#help{display:flex;align-items:center;gap:9px;padding:14px 19px;background:#224b3d;color:#fff;border:0;border-radius:99px;font-weight:600}
+#help svg{width:20px;height:20px}#consult{display:flex;flex-direction:column;background:#fff;border-radius:21px;width:min(378px,calc(100vw - 28px));height:min(585px,90dvh);overflow:hidden}
+#help[hidden],#consult[hidden],.panel.collapsed .offer{display:none}
+#consult header{position:static;display:flex;justify-content:space-between;align-items:center;flex:none;height:auto;background:#193d32;color:white;padding:15px 18px;pointer-events:auto}
+#consult header small{display:block;color:#c5ded1;font-size:11px}
+#consult button{border:0;border-radius:14px;padding:8px 12px;background:#eef3ed;color:#23483b;font-size:12px}
+#consult button:hover{background:#dde9df}#consult button:disabled{opacity:.55}
+#consult #hideChat{font-size:24px;padding:0 6px;background:none;color:white}
+#log{flex:1;min-height:84px;overflow:auto;background:#f8f8f4;padding:14px;overscroll-behavior:contain}
+#log p{margin:0 0 10px;padding:10px 13px;border-radius:14px 14px 14px 2px;background:#fff;max-width:92%;width:fit-content;font-size:14px;line-height:1.47;white-space:pre-line;overflow-wrap:anywhere}
+#log p.mine{margin-left:auto;background:#224b3d;color:#fff;border-radius:14px 14px 2px}
+#suggestions,#chatForm,#modes{display:flex;gap:6px;padding:9px 12px;align-items:center}
+#suggestions{flex-wrap:wrap}#chatForm{border-top:1px solid #eee}
+#chatForm input{border:0;min-width:0;flex:1;padding:8px;font-size:16px}
+#consult #send{background:#224b3d;color:white;font-size:19px;width:40px;height:40px}
+#modes{padding-top:0;justify-content:space-between}#modes .hint{flex:1}#consult #local{max-width:49%;font-size:11px}
+#notice{white-space:pre-line;text-align:left;background:#edf5ee;border-radius:14px;padding:15px;font-size:13px;overflow-wrap:anywhere}
+#summary{font-size:12px;background:#f6f5f1;border-radius:12px;padding:10px}
+#when{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}#when label{min-width:0}
+#when select,#when input{border:1px solid #ddd;border-radius:8px;background:#fff;color:#212622;font:inherit;width:100%;margin:6px 0;padding:9px;height:44px;min-width:0}
+@media(max-width:760px){
+ #help{left:auto;right:13px;top:10px;bottom:auto;padding:10px 14px;font-size:12px}
+ #consult{left:14px;bottom:max(10px,env(safe-area-inset-bottom));height:min(650px,95dvh)}
+ .offer{padding:7px 14px 10px}.offer strong{font-size:18px}.offer .primary{padding:10px;margin-top:4px}
+ .panel-head h2{display:none}.panel-head{padding-bottom:4px}#quote{margin-top:8px}
+}
+@media(max-height:500px){#suggestions{display:none}#consult header{padding:6px 14px}#consult{bottom:6px}.offer{padding:4px 12px}.offer .primary{padding:6px}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
@@ -161,7 +196,10 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
     <aside class="panel">
       <div class="panel-head"><button type="button" class="mobile-sheet-toggle" aria-expanded="true"><span class="sheet-label">Материалы и настройки</span><span class="sheet-action">Свернуть ▾</span><span class="sheet-chevron" aria-hidden="true">⌃</span></button><h2>Настройте свою кухню</h2><p class="sub">Создайте кухню, которая подходит именно вам.</p></div>
       <div class="panel-content">
-        <p class="sub">Подберите сочетание фасадов, столешницы и фартука. Вращайте 3D-модель и нажимайте на дверцы, чтобы рассмотреть кухню изнутри.</p>
+<div id="quote"><label for="meters">Длина кухни <output id="length" for="meters">4 м</output></label>
+<input id="meters" type="range" min="2" max="8" value="4" step="0.1">
+<small>От 75 000 ₽ за погонный метр. Общая длина влияет только на расчёт. Размеры модели фиксированы.</small></div>
+        <p class="sub">Вращайте 3D-модель и нажимайте на дверцы, чтобы рассмотреть кухню изнутри.</p>
         <div class="group">
           <div class="group-title">Цвет нижних фасадов и пеналов</div>
           <div class="swatches" id="fronts">
@@ -202,16 +240,25 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
         <div class="group">
           <button class="choice" id="closeDrawers" style="width:100%">Закрыть все дверцы и ящики</button><button class="choice active" id="lighting" aria-pressed="true" style="width:100%;margin-top:6px">Подсветка включена</button>
         </div>
-        <div class="total"><small>Предварительная стоимость</small><div class="price" id="price">385 000 ₽</div><dl class="selected-params" id="selectedParams" aria-label="Выбранные параметры"></dl><div class="calc-note">Ориентировочная цена. Итоговая стоимость уточняется при расчёте заказа.</div></div>
-        <button class="primary" id="request">Отправить заявку&nbsp; →</button>
+        <div class="total"><b>Состав цены за метр</b><div>База · 75 000 ₽</div><dl class="selected-params" id="selectedParams" aria-label="Выбранные параметры"></dl><div class="calc-note">Демонстрационные цены. Техника, доставка и монтаж в расчёт не входят.</div></div>
+        
       </div>
-      <div class="foot">Индивидуальная комплектация кухни</div>
+      <div class="offer"><div class="between"><strong id="price" aria-live="polite"></strong><span id="rate"></span></div><button class="primary" id="request">Бесплатный замер →</button></div>
     </aside>
   </div>
 </main>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="applicationTitle"><div class="modal-box application-box" id="applicationBox"><h3 id="applicationTitle">Заявка на расчёт кухни</h3><p>Оставьте контактные данные.</p><form id="applicationForm"><label for="clientName">Ваше имя</label><input id="clientName" name="name" autocomplete="given-name" placeholder="Введите имя" required maxlength="100"><label for="clientPhone">Номер телефона</label><input id="clientPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required maxlength="32"><p class="demo-disclaimer">Демо-версия: данные не отправляются.</p><button class="primary" type="submit">Отправить заявку</button><button class="secondary" type="button" id="cancelForm">Отмена</button></form></div><div class="modal-box success-box" id="successBox" hidden>
+<button id="help" type="button" aria-controls="consult" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 18 3 22l6-2h6a8 8 0 0 0 0-16H9a8 8 0 0 0-4 14Z"/><path d="M7 10h10M7 14h6"/></svg>Консультант</button>
+<section id="consult" aria-label="Консультант по кухням" hidden>
+<header><div><b>Помощник по кухням</b><small id="status">Быстрые ответы · демо</small></div><button id="hideChat" aria-label="Закрыть чат">×</button></header>
+<div id="log" role="log" aria-live="polite"><p>Здравствуйте! Вижу вашу подборку. Помогу рассчитать цену, подобрать цвета или подготовить заявку на замер.</p></div>
+<div id="suggestions"><button>Сколько стоит?</button><button>Как сэкономить?</button><button>Какие цвета подойдут?</button><button id="measure">На замер →</button></div>
+<form id="chatForm"><input id="question" aria-label="Ваш вопрос" maxlength="300" required placeholder="Спросите о кухне…" autocomplete="off"><button id="send" aria-label="Задать вопрос">↑</button></form>
+<div id="modes"><small class="hint" id="privacy">Без отправки данных. Не вводите контакты в чат.</small><button id="local">Загрузить ИИ на устройство · ≈ 0,6 ГБ</button></div>
+</section>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="applicationTitle"><div class="modal-box application-box" id="applicationBox"><h3 id="applicationTitle">Бесплатный замер</h3><p id="summary"></p><form id="applicationForm"><label for="clientName">Ваше имя</label><input id="clientName" name="name" autocomplete="given-name" placeholder="Введите имя" required maxlength="100"><label for="clientPhone">Номер телефона</label><input id="clientPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required maxlength="32"><div id="when"><label>Желаемая дата<input type="date" id="visit" required></label><label>Время<select id="slot"><option>10:00–13:00</option><option>13:00–16:00</option><option>16:00–19:00</option></select></label></div>
+<p class="demo-disclaimer">Демо. Используйте вымышленные контакты. Данные не отправляются, время не бронируется.</p><button class="primary" type="submit">Посмотреть заявку</button><button class="secondary" type="button" id="cancelForm">Отмена</button></form></div><div class="modal-box success-box" id="successBox" hidden>
 <svg class="success-icon" viewBox="0 0 96 96" fill="none" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="#e9f6ed"/><circle cx="48" cy="48" r="33" fill="#26965b"/><path d="M32 48l11 11 22-23" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<h3 id="successTitle">Заявка отправлена, ожидайте ответа!</h3><p class="demo-disclaimer">Это демо-версия, заявка никуда не отправляется.</p><button class="primary" type="button" id="cancel">Продолжить настройку</button>
+<h3 id="successTitle">Пример для Telegram</h3><div id="notice"></div><p>Предпросмотр. Сообщение не отправлено.</p><button class="primary" type="button" id="cancel">Продолжить настройку</button>
 </div></div><div class="toast" id="toast"></div>
 <script>
 (function(){
@@ -222,12 +269,138 @@ const ASSET={white:'/assets/white-marble.webp',black:'/assets/black-marble.webp'
 
 const cache={},MT={};
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2800)}
-function price(){return 385000}
-function updatePrice(){$('#price').textContent=price().toLocaleString('ru-RU')+' ₽';updateSelectedParams()}
-function updateSelectedParams(){
- const selected=sel=>{const a=$(sel+' .active');return a?(a.getAttribute('aria-label')||a.textContent.trim()):'—'};
- const list=$('#selectedParams');list.replaceChildren();
- for(const [label,value] of [['Нижние фасады и пеналы',selected('#fronts')],['Верхние фасады',selected('#uppers')],['Столешница',selected('#tops')],['Фартук',selected('#backsplashes')]]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;list.append(dt,dd)}
+const money=n=>n.toLocaleString('ru-RU')+' ₽';
+const rates=[[10000,7500,8500,0,3500,3000,0,11000,5000],[0,3000,0,7000,8000,4500],[0,7000,8500],[4250,5750,0]];
+function quote(length=Number($('#meters').value)){
+ const picks=['fronts','uppers','tops','backsplashes'].map((id,i)=>{
+  const b=$('#'+id+' .active');
+  return [b.getAttribute('aria-label')||b.textContent.trim(),rates[i][$$('#'+id+' button').indexOf(b)]];
+ });
+ const rate=75000+picks.reduce((n,a)=>n+a[1],0);
+ const total=Math.round(length*rate),size=length.toLocaleString('ru-RU')+' м';
+ return {rate,total,size,picks,description:'Угловая кухня, '+size+' · '+money(rate)+'/пог. м · от '+money(total)+'\n'+picks.map(([label,fee],i)=>['Низ','Верх','Столешница','Фартук'][i]+' — '+label).join(' · ')};
+}
+function updatePrice(){
+ const q=quote();
+ $('#length').textContent=q.size;$('#price').textContent='от '+money(q.total);
+ $('#rate').textContent=money(q.rate)+' / пог. м';
+ $('#selectedParams').replaceChildren();
+ for(const [i,[name,fee]] of q.picks.entries()){
+  const dt=document.createElement('dt'),dd=document.createElement('dd');
+  dt.textContent=['Низ и пеналы','Верх','Столешница','Фартук'][i];
+  dd.textContent=name+(fee?' · +'+money(fee):' · база');
+  $('#selectedParams').append(dt,dd);
+ }
+ $('#summary').textContent=q.description;
+}
+function updateSelectedParams(){updatePrice()}
+function answer(input){
+ const text=input.toLowerCase().replace(/ё/g,'е');
+ const q=quote(),[low,high,top,wall]=q.picks.map(x=>x[0]);
+ const dim=text.match(/(?:^|\s)(\d{1,2}(?:[.,]\d+)?)\s*(?:м|пог|$)/);
+ if(dim){
+  const n=Number(dim[1].replace(',','.'));
+  if(n<2||n>8)return 'В демо можно рассчитать длину от 2 до 8 м. Для других размеров потребуется индивидуальный расчёт.';
+  return 'При текущей отделке '+quote(n).size+' обойдутся от '+money(quote(n).total)+'. Для заявки установите эту длину в расчёте.';
+ }
+ if(/замер|заяв|запис|вызва|связ|телефон|позвон/.test(text))return 'Нажмите «На замер», выберите день и время. Материалы и расчёт добавятся сами. В демо замер бесплатный, заявка только для просмотра.';
+ if(/срок|сколько времени|когда|гарант|рассроч|достав|монтаж|установ/.test(text))return 'Сроки, монтаж, доставка и условия оплаты зависят от производителя. В демо их нет в расчёте. Перед заказом стоит уточнить стоимость этих услуг отдельно.';
+ if(/дешев|сэконом|бюдж|скид|дорог|миним|доступн/.test(text)){
+  const min=Math.round(75000*Number($('#meters').value));
+  return 'Самый доступный вариант на '+q.size+' — песочный низ, молочный верх, чёрный камень и фартук «Орех». От '+money(min)+(q.total>min?', экономия '+money(q.total-min)+'.':'. У вас уже базовая цена.');
+ }
+ if(/цен|сто[иья]|сколько|расч|метр|сумм|выйдет|обойд/.test(text))return q.size+' × '+money(q.rate)+' за погонный метр = от '+money(q.total)+'. База — 75 000 ₽/м, доплаты за отделку — '+money(q.rate-75000)+'/м. Можете спросить «А на 3,5 м?»';
+ if(/моя кухня|мои параметры|выбр|сейчас|комплект/.test(text))return q.description;
+ if(/уход|протир|чист|мыть|пятн|практич/.test(text))return 'Для повседневного ухода подойдёт мягкая влажная микрофибра. На светлых матовых фасадах меньше заметны отпечатки. Для камня уточните у изготовителя подходящее средство.';
+ if(/фартук|камень|мрамор|столеш/.test(text))return 'Сейчас столешница — '+top+', фартук — '+wall+'. Для цельного вида попробуйте одинаковый мрамор на обеих поверхностях. Чёрный камень — базовая столешница без доплаты.';
+ if(/цвет|фасад|сочет|подоб|посовет|порекомен|орех|дуб|светл|темн|подойд|маленьк|небольш|материал/.test(text))return 'Сейчас низ — '+low+', верх — '+high+'. '+(low==='Орех'||low==='Дуб'?'С деревом хорошо сочетается молочный верх и белый мрамор. Для более тёплого акцента подойдёт терракота.':'Попробуйте светлый верх и фартук из белого мрамора. Для контраста добавьте графит или орех внизу.');
+ if(/откры|вращ|помен|измен|размер|длин|работа/.test(text))return 'Потяните за модель, чтобы повернуть её. Нажмите на дверцу или ящик, чтобы открыть. Образцы меняют отделку, а длина в ползунке влияет только на цену.';
+ return 'Могу помочь с ценой, отделкой и замером. Например, спросите «Сколько стоит 5 м?» или «Что сочетается с орехом?». Для свободного диалога включите ИИ.';
+}
+function wireSales(){
+ const chat=$('#consult'),help=$('#help'),log=$('#log'),field=$('#question'),local=$('#local');
+ const history=[];let worker,ready=false,cloud=false,busy=false,pending,remaining=5;
+ $('#meters').oninput=updatePrice;
+ function show(open){
+  if(open)cancelTapGuide();
+  chat.hidden=!open;help.hidden=open;help.setAttribute('aria-expanded',String(open));
+  if(open){log.scrollTop=log.scrollHeight;if(innerWidth>760)field.focus()}else help.focus();
+ }
+ help.onclick=()=>show(true);$('#hideChat').onclick=()=>show(false);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!chat.hidden)show(false)});
+ $('#measure').onclick=()=>{show(false);$('#request').click()};
+ function bubble(msg,mine=false){
+  const p=document.createElement('p');p.textContent=msg;if(mine)p.className='mine';log.append(p);log.scrollTop=log.scrollHeight;return p;
+ }
+ function status(){
+  $('#status').textContent=ready?'ИИ на устройстве · Qwen':cloud&&remaining?'ИИ · Groq · осталось '+remaining+' из 5':'Быстрые ответы · демо';
+  $('#privacy').textContent=cloud&&!ready&&remaining?'Вопросы и отделка отправляются в Groq. Без контактов.':'Чат работает на устройстве. Не вводите контакты.';
+ }
+ fetch('/api/consult').then(r=>r.json()).then(data=>{cloud=data.enabled===true;status()}).catch(()=>{});
+ function stop(){
+  worker?.terminate();worker=null;ready=false;local.disabled=false;local.textContent='Загрузить ИИ на устройство · ≈ 0,6 ГБ';status();
+ }
+ local.onclick=()=>{
+  if(ready){stop();return}
+  local.disabled=true;local.textContent='Загрузка модели…';
+  function generate(){
+   let pipe;
+   self.onmessage=async({data})=>{
+    try{
+     if(!pipe){
+      const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+      env.allowLocalModels=false;env.backends.onnx.wasm.numThreads=1;
+      pipe=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q8',device:'wasm',progress_callback:p=>{
+       if(p.status==='progress'&&p.file.endsWith('.onnx'))postMessage({progress:Math.round(p.progress)});
+      }});
+      postMessage({ready:true});return;
+     }
+     const out=await pipe(data,{max_new_tokens:105,do_sample:false,return_full_text:false});
+     const value=out[0].generated_text;postMessage({reply:Array.isArray(value)?value.at(-1)?.content:value});
+    }catch{postMessage({failed:true})}
+   }
+  }
+  const url=URL.createObjectURL(new Blob(['('+generate.toString()+')()'],{type:'text/javascript'}));
+  function fail(){pending?.('');pending=null;stop();bubble('Локальный ИИ недоступен. Можно продолжить в режиме быстрых ответов.')}
+  try{
+   worker=new Worker(url,{type:'module'});worker.onerror=fail; const current=worker;setTimeout(()=>{if(worker===current&&!ready)fail()},240000);
+   worker.onmessage=({data})=>{
+    if(data.failed)return fail();
+    if(data.ready){ready=true;status();local.disabled=false;local.textContent='Отключить ИИ';bubble('Модель загружена. Вопросы обрабатываются на этом устройстве.')}
+    else if(data.progress!=null)local.textContent='Загрузка · '+data.progress+'%';
+    else{pending?.(typeof data.reply==='string'?data.reply.trim():'');pending=null}
+   };
+   worker.postMessage(null);
+  }catch{fail()}finally{URL.revokeObjectURL(url)}
+ };
+ async function ask(input){
+  input=input.trim();if(!input||busy)return;
+  if(/@|(?:\d[\s()+-]*){7}/.test(input)){field.value='';bubble('Контакты укажите только в форме замера.');return}
+  busy=true;field.value='';$('#send').disabled=true;
+  bubble(input,true);const p=bubble('Подбираю ответ…'),cfg=quote().description;
+  history.push({role:'user',content:input});const messages=history.slice(-5);
+  let reply='',attempt=false;
+  try{
+   if(ready){
+    attempt=true;
+    reply=await new Promise(resolve=>{
+     const timer=setTimeout(()=>{pending=null;stop();resolve('')},45000);
+     pending=t=>{clearTimeout(timer);resolve(t)};
+     worker.postMessage([{role:'system',content:'Ответь по-русски кратко только о кухне. Не проси контакты. Демо без отправки заявок. '+cfg+' Справка: '+answer(input)},...messages]);
+    });
+   }else if(cloud&&remaining){
+    attempt=true;
+    const r=await fetch('/api/consult',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,config:cfg}),signal:AbortSignal.timeout(20000)});
+    if(r.ok){reply=(await r.json()).reply;remaining--}else if(r.status===429)remaining=0;
+   }
+  }catch{}
+  const result=reply||answer(input);
+  p.textContent=(attempt&&!reply?'ИИ недоступен · быстрый ответ\n':'')+result;
+  history.push({role:'assistant',content:result.slice(0,640)});history.splice(0,Math.max(0,history.length-6));
+  log.scrollTop=log.scrollHeight;busy=false;$('#send').disabled=false;status();
+ }
+ $('#chatForm').onsubmit=e=>{e.preventDefault();ask(field.value)};
+ $$('#suggestions button:not(#measure)').forEach(b=>b.onclick=()=>ask(b.textContent));
 }
 let seed=48271;const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 function tex(cv){const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
@@ -1129,16 +1302,20 @@ function wire(){
  $('#lighting').addEventListener('click',()=>{const b=$('#lighting'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on);b.textContent=on?'Подсветка включена':'Подсветка выключена';lights.forEach(l=>l.visible=on);glows.forEach(g=>g.visible=on);MT.led.emissiveIntensity=on?2.1:0;scene.userData.ledUniform.value=on?1:0;updateSelectedParams();});
  $('#closeDrawers').addEventListener('click',()=>{if(spec)spec.els.forEach(e=>e.open=0);applianceDoors.forEach(e=>e.open=0)});
  $('.home-link').addEventListener('click',()=>{resetView();controls.update()});
- const closeSuccess=()=>{$('#modal').classList.remove('open');$('#applicationForm').reset();$('#clientPhone').setCustomValidity('');$('#clientName').setCustomValidity('');$('#request').focus()};
- $('#request').addEventListener('click',()=>{$('#applicationBox').hidden=false;$('#successBox').hidden=true;$('#modal').setAttribute('aria-labelledby','applicationTitle');$('#modal').classList.add('open');$('#clientName').focus()});
+ const closeSuccess=()=>{$('#notice').textContent='';$('#modal').classList.remove('open');$('#applicationForm').reset();$('#clientPhone').setCustomValidity('');$('#clientName').setCustomValidity('');$('#request').focus()};
+ $('#request').addEventListener('click',()=>{cancelTapGuide();$('#consult').hidden=true;$('#help').hidden=false;$('#help').setAttribute('aria-expanded','false');
+ const d=new Date();d.setDate(d.getDate()+1);const day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ $('#visit').min=day;$('#visit').value=day;$('#applicationBox').hidden=false;$('#successBox').hidden=true;$('#modal').setAttribute('aria-labelledby','applicationTitle');$('#modal').classList.add('open');$('#clientName').focus()});
  $('#cancelForm').addEventListener('click',closeSuccess);
  for(const id of ['#clientName','#clientPhone'])$(id).addEventListener('input',()=>$(id).setCustomValidity(''));
- $('#applicationForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#clientName'),p=$('#clientPhone');n.setCustomValidity(n.value.trim()?'':'Введите имя');const digits=p.value.replace(/\D/g,'');p.setCustomValidity(digits.length>=7&&digits.length<=15&&/^[+\d\s().-]+$/.test(p.value)?'':'Введите корректный номер телефона');if(!e.currentTarget.reportValidity())return;e.currentTarget.reset();$('#applicationBox').hidden=true;$('#successBox').hidden=false;$('#modal').setAttribute('aria-labelledby','successTitle');$('#cancel').focus()});
+ $('#applicationForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#clientName'),p=$('#clientPhone');n.setCustomValidity(n.value.trim()?'':'Введите имя');const digits=p.value.replace(/\D/g,'');p.setCustomValidity(digits.length>=7&&digits.length<=15&&/^[+\d\s().-]+$/.test(p.value)?'':'Введите корректный номер телефона');if(!e.currentTarget.reportValidity())return;
+ $('#notice').textContent=['Заявка на замер',n.value.trim(),p.value.trim(),$('#visit').value.split('-').reverse().join('.')+' · '+$('#slot').value,quote().description].join('\n');
+ e.currentTarget.reset();$('#applicationBox').hidden=true;$('#successBox').hidden=false;$('#modal').setAttribute('aria-labelledby','successTitle');$('#cancel').focus()});
  $('#cancel').addEventListener('click',closeSuccess);
  $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closeSuccess()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open'))closeSuccess()});
 }
-wire();updatePrice();init3d();
+wire();wireSales();updatePrice();init3d();
 })();
 </script>
 </body></html>
