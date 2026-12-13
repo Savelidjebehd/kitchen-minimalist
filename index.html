@@ -253,7 +253,7 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 <div id="log" role="log" aria-live="polite"><p>Здравствуйте! Вижу вашу подборку. Помогу рассчитать цену, подобрать цвета или подготовить заявку на замер.</p></div>
 <div id="suggestions"><button>Сколько стоит?</button><button>Как сэкономить?</button><button>Какие цвета подойдут?</button><button id="measure">На замер →</button></div>
 <form id="chatForm"><input id="question" aria-label="Ваш вопрос" maxlength="300" required placeholder="Спросите о кухне…" autocomplete="off"><button id="send" aria-label="Задать вопрос">↑</button></form>
-<div id="modes"><small class="hint" id="privacy">Без отправки данных. Не вводите контакты в чат.</small><button id="local">Загрузить ИИ на устройство · ≈ 0,6 ГБ</button></div>
+<div id="modes"><small class="hint" id="privacy">Без отправки данных. Не вводите контакты в чат.</small><button id="local">ИИ-подбор на устройстве · ≈ 0,6 ГБ</button></div>
 </section>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="applicationTitle"><div class="modal-box application-box" id="applicationBox"><h3 id="applicationTitle">Бесплатный замер</h3><p id="summary"></p><form id="applicationForm"><label for="clientName">Ваше имя</label><input id="clientName" name="name" autocomplete="given-name" placeholder="Введите имя" required maxlength="100"><label for="clientPhone">Номер телефона</label><input id="clientPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required maxlength="32"><div id="when"><label>Желаемая дата<input type="date" id="visit" required></label><label>Время<select id="slot"><option>10:00–13:00</option><option>13:00–16:00</option><option>16:00–19:00</option></select></label></div>
 <p class="demo-disclaimer">Демо. Используйте вымышленные контакты. Данные не отправляются, время не бронируется.</p><button class="primary" type="submit">Посмотреть заявку</button><button class="secondary" type="button" id="cancelForm">Отмена</button></form></div><div class="modal-box success-box" id="successBox" hidden>
@@ -297,6 +297,14 @@ function updateSelectedParams(){updatePrice()}
 function answer(input){
  const text=input.toLowerCase().replace(/ё/g,'е');
  const q=quote(),[low,high,top,wall]=q.picks.map(x=>x[0]);
+ if(/^(как дела|привет|добрый день|здравств|здравствуй|здравствуйте|добрый вечер|доброе утро|салют)[!?. ]*$/.test(text))return 'Здравствуйте! Я готов помочь с кухней. Обсудим бюджет или выберем отделку?';
+ if(/спасибо|благодарю/.test(text))return 'Пожалуйста! Если захотите сохранить расчёт для замера, откройте «На замер» и сделайте снимок предпросмотра.';
+ if(/маленьк|тесн|визуально|расшир|простор|мало света|светлее|небольш/.test(text)&&!/сколько|стои|цена/.test(text))return 'Выберите молочные верхние фасады и белый мрамор на фартук. Светлый верх визуально разгрузит кухню. Внизу можно оставить '+low.toLowerCase()+'.';
+ if(/темнее|контраст|бруталь|лофт/.test(text))return 'Для контраста попробуйте графитовые верхние фасады и дуб внизу. Белая столешница отделит тёмный верх от дерева.';
+ if(/уют|теплее|теплый|теплую/.test(text))return 'Для тёплой палитры попробуйте орех внизу и терракоту сверху. Молочный верх даст более спокойное сочетание.';
+ if(/подсвет|освещ/.test(text))return 'Подсветка под шкафами включается в панели под выбором фартука. Попробуйте её с чёрным мрамором, чтобы подчеркнуть прожилки.';
+ if(/техник|духовк|микроволнов|холодильник/.test(text))return 'В модели есть холодильник, духовой шкаф, микроволновка, варочная панель и вытяжка. Стоимость техники в расчёт не входит.';
+ if(/сколько времени|когда привез/.test(text))return 'Срок изготовления и доставки нужно уточнить у производителя после замера.';
  const dim=text.match(/(?:^|\s)(\d{1,2}(?:[.,]\d+)?)\s*(?:м|пог|$)/);
  if(dim){
   const n=Number(dim[1].replace(',','.'));
@@ -313,9 +321,9 @@ function answer(input){
  if(/моя кухня|мои параметры|выбрано|выбраны|сейчас|комплект/.test(text))return q.description;
  if(/уход|протир|чист|мыть|пятн|практич/.test(text))return 'Для повседневного ухода подойдёт мягкая влажная микрофибра. На светлых матовых фасадах меньше заметны отпечатки. Для камня уточните у изготовителя подходящее средство.';
  if(/фартук|камень|мрамор|столеш/.test(text))return 'Сейчас столешница — '+top+', фартук — '+wall+'. Для цельного вида попробуйте одинаковый мрамор на обеих поверхностях. Чёрный камень — базовая столешница без доплаты.';
- if(/выбрать|цвет|фасад|сочет|подоб|посовет|порекомен|орех|дуб|светл|темн|подойд|маленьк|небольш|материал/.test(text))return 'Сейчас низ — '+low+', верх — '+high+'. '+(low==='Орех'||low==='Дуб'?'С деревом хорошо сочетается молочный верх и белый мрамор. Для более тёплого акцента подойдёт терракота.':'Попробуйте светлый верх и фартук из белого мрамора. Для контраста добавьте графит или орех внизу.');
+ if(/верх|низ|выбрать|цвет|фасад|сочет|подоб|посовет|порекомен|орех|дуб|светл|темн|подойд|маленьк|небольш|материал/.test(text))return 'Сейчас низ — '+low+', верх — '+high+'. '+(low==='Орех'||low==='Дуб'?'С деревом хорошо сочетается молочный верх и белый мрамор. Для более тёплого акцента подойдёт терракота.':'Попробуйте светлый верх и фартук из белого мрамора. Для контраста добавьте графит или орех внизу.');
  if(/откры|вращ|помен|измен|размер|длин|работа/.test(text))return 'Потяните за модель, чтобы повернуть её. Нажмите на дверцу или ящик, чтобы открыть. Образцы меняют отделку, а длина в ползунке влияет только на цену.';
- return 'Могу помочь с ценой, отделкой и замером. Например, спросите «Сколько стоит 5 м?» или «Что сочетается с орехом?». Для свободного диалога включите ИИ.';
+ return 'Могу помочь с ценой, отделкой и замером. Например, спросите «Сколько стоит 5 м?» или «Что сочетается с орехом?». Могу также подсказать, как ухаживать за фасадами.';
 }
 function wireSales(){
  const chat=$('#consult'),help=$('#help'),log=$('#log'),field=$('#question'),local=$('#local');
@@ -333,30 +341,29 @@ function wireSales(){
   const p=document.createElement('p');p.textContent=msg;if(mine)p.className='mine';log.append(p);log.scrollTop=log.scrollHeight;return p;
  }
  function status(){
-  $('#status').textContent=ready?'ИИ на устройстве · Qwen':cloud&&remaining?'ИИ · Groq · осталось '+remaining+' из 5':'Быстрые ответы · демо';
+  $('#status').textContent=ready?'ИИ-подбор · Qwen':cloud&&remaining?'ИИ · Groq · осталось '+remaining+' из 5':'Быстрые ответы · демо';
   $('#privacy').textContent=cloud&&!ready&&remaining?'Вопросы и отделка отправляются в Groq. Без контактов.':'Без отправки данных. Не вводите контакты.';
  }
  fetch('/api/consult').then(r=>r.json()).then(data=>{cloud=data.enabled===true;status()}).catch(()=>{});
  function stop(){
-  worker?.terminate();worker=null;ready=false;local.disabled=false;local.textContent='Загрузить ИИ на устройство · ≈ 0,6 ГБ';status();
+  worker?.terminate();worker=null;ready=false;local.disabled=false;local.textContent='ИИ-подбор на устройстве · ≈ 0,6 ГБ';status();
  }
  local.onclick=()=>{
   if(ready){pending?.('');pending=null;stop();return}
   local.disabled=true;local.textContent='Загрузка модели…';
   function generate(){
-   let pipe,Streamer;
+   let pipe;
    self.onmessage=async({data})=>{
     try{
      if(!pipe){
-      const {pipeline,env,TextStreamer}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
-      Streamer=TextStreamer;env.allowLocalModels=false;env.backends.onnx.wasm.numThreads=1;
+      const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+      env.allowLocalModels=false;env.backends.onnx.wasm.numThreads=1;
       pipe=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q8',device:'wasm',progress_callback:p=>{
        if(p.status==='progress'&&p.file.endsWith('.onnx'))postMessage({progress:Math.round(p.progress)});
       }});
       postMessage({ready:true});return;
      }
-     const streamer=new Streamer(pipe.tokenizer,{skip_prompt:true,skip_special_tokens:true,callback_function:chunk=>postMessage({chunk})});
-     const out=await pipe(data,{max_new_tokens:68,do_sample:false,return_full_text:false,streamer});
+     const out=await pipe(data,{max_new_tokens:3,do_sample:false,return_full_text:false});
      const value=out[0].generated_text;postMessage({reply:Array.isArray(value)?value.at(-1)?.content:value});
     }catch{postMessage({failed:true})}
    }
@@ -367,8 +374,8 @@ function wireSales(){
    worker=new Worker(url,{type:'module'});worker.onerror=fail; const current=worker;setTimeout(()=>{if(worker===current&&!ready)fail()},240000);
    worker.onmessage=({data})=>{
     if(data.failed)return fail();
-    if('chunk' in data){pending?.stream?.(data.chunk);return}
-    if(data.ready){history.length=0;ready=true;status();local.disabled=false;local.textContent='Отключить ИИ';bubble('Модель загружена. Вопросы обрабатываются на этом устройстве.')}
+
+    if(data.ready){history.length=0;ready=true;status();local.disabled=false;local.textContent='Отключить ИИ';bubble('Модель готова. Она подбирает ответы из справочника по кухням прямо на вашем устройстве.')}
     else if(data.progress!=null)local.textContent='Загрузка · '+data.progress+'%';
     else{pending?.(typeof data.reply==='string'?data.reply.trim():'');pending=null}
    };
@@ -387,15 +394,19 @@ function wireSales(){
    if(exact){reply=answer(input)}
    else if(ready){
     attempt=true;
-    reply=await new Promise(resolve=>{
-     let partial='';
-     const timer=setTimeout(()=>{pending=null;stop();resolve('')},180000);
-     pending=t=>{clearTimeout(timer);resolve(t||partial.trim())};
-     pending.stream=chunk=>{partial+=chunk;p.textContent=partial;log.scrollTop=log.scrollHeight};
-     const context=quote().picks.map(a=>a[0]).join(', ');
-     const follow=input.length<32&&messages.length>=3 ? messages.slice(-3,-1).map(m=>({...m,content:m.content.slice(0,100)})):[];
-     worker.postMessage([{role:'system',content:'Ты дизайнер кухонь. Ответь по-русски в 1 коротком предложении. Низ, верх, столешница, фартук: '+context+'.'},...follow,{role:'user',content:input}]);
+    const category=await new Promise(resolve=>{
+     const timer=setTimeout(()=>{pending=null;stop();resolve('')},60000);
+     pending=t=>{clearTimeout(timer);resolve(t)};
+     worker.postMessage([{role:'system',content:'Классифицируй вопрос о кухне. Только одна цифра: 1 светлая маленькая кухня, 2 тёмный контраст, 3 уют и тепло, 4 уход, 5 выбор цвета, 6 техника, 7 экономия, 8 столешница, 9 как пользоваться, 0 другое.'},{role:'user',content:input}]);
     });
+    const suggestions=['','светлее','контраст','уют','уход','цвет','техника','сэкономить','столешница','как работает'];
+    const topic=suggestions[Number(category?.match(/[0-9]/)?.[0])];
+    const direct=answer(input);
+    if(category){
+     const isStyle=/цвет|фасад|верх|палитр|выбрать|посовет|сочет/i.test(input);
+     const palette=isStyle&&['1','2','3'].includes(category)&&!/маленьк|небольш|контраст|уют/i.test(input);
+     reply=topic&&(direct.startsWith('Могу помочь')||palette)?answer(topic):direct;
+    }
    }else if(cloud&&remaining){
     attempt=true;
     const r=await fetch('/api/consult',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,config:cfg}),signal:AbortSignal.timeout(20000)});
