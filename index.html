@@ -154,11 +154,10 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 #log{flex:1;min-height:84px;overflow:auto;background:#f8f8f4;padding:14px;overscroll-behavior:contain}
 #log p{margin:0 0 10px;padding:10px 13px;border-radius:14px 14px 14px 2px;background:#fff;max-width:92%;width:fit-content;font-size:14px;line-height:1.47;white-space:pre-line;overflow-wrap:anywhere}
 #log p.mine{margin-left:auto;background:#224b3d;color:#fff;border-radius:14px 14px 2px}
-#suggestions,#chatForm,#modes{display:flex;gap:6px;padding:9px 12px;align-items:center}
+#suggestions,#chatForm{display:flex;gap:6px;padding:9px 12px;align-items:center}
 #suggestions{flex-wrap:wrap}#chatForm{border-top:1px solid #eee}
 #chatForm input{border:0;min-width:0;flex:1;padding:8px;font-size:16px}
 #consult #send{background:#224b3d;color:white;font-size:19px;width:40px;height:40px}
-#modes{padding-top:0;justify-content:space-between}#modes .hint{flex:1}#consult #local{max-width:49%;font-size:11px}
 #notice{white-space:pre-line;text-align:left;background:#edf5ee;border-radius:14px;padding:15px;font-size:13px;overflow-wrap:anywhere}
 #summary{font-size:12px;background:#f6f5f1;border-radius:12px;padding:10px}
 #when{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}#when label{min-width:0}
@@ -253,7 +252,6 @@ main{height:calc(100% - 58px);padding:0 18px 14px}
 <div id="log" role="log" aria-live="polite"><p>Здравствуйте! Вижу вашу подборку. Помогу рассчитать цену, подобрать цвета или подготовить заявку на замер.</p></div>
 <div id="suggestions"><button>Сколько стоит?</button><button>Как сэкономить?</button><button>Какие цвета подойдут?</button><button id="measure">На замер →</button></div>
 <form id="chatForm"><input id="question" aria-label="Ваш вопрос" maxlength="300" required placeholder="Спросите о кухне…" autocomplete="off"><button id="send" aria-label="Задать вопрос">↑</button></form>
-<div id="modes"><small class="hint" id="privacy">Без отправки данных. Не вводите контакты в чат.</small><button id="local">ИИ-подбор на устройстве · ≈ 0,6 ГБ</button></div>
 </section>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="applicationTitle"><div class="modal-box application-box" id="applicationBox"><h3 id="applicationTitle">Бесплатный замер</h3><p id="summary"></p><form id="applicationForm"><label for="clientName">Ваше имя</label><input id="clientName" name="name" autocomplete="given-name" placeholder="Введите имя" required maxlength="100"><label for="clientPhone">Номер телефона</label><input id="clientPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required maxlength="32"><div id="when"><label>Желаемая дата<input type="date" id="visit" required></label><label>Время<select id="slot"><option>10:00–13:00</option><option>13:00–16:00</option><option>16:00–19:00</option></select></label></div>
 <p class="demo-disclaimer">Демо. Используйте вымышленные контакты. Данные не отправляются, время не бронируется.</p><button class="primary" type="submit">Посмотреть заявку</button><button class="secondary" type="button" id="cancelForm">Отмена</button></form></div><div class="modal-box success-box" id="successBox" hidden>
@@ -326,8 +324,8 @@ function answer(input){
  return 'Могу помочь с ценой, отделкой и замером. Например, спросите «Сколько стоит 5 м?» или «Что сочетается с орехом?». Могу также подсказать, как ухаживать за фасадами.';
 }
 function wireSales(){
- const chat=$('#consult'),help=$('#help'),log=$('#log'),field=$('#question'),local=$('#local');
- const history=[];let worker,ready=false,cloud=false,busy=false,pending,remaining=5;
+ const chat=$('#consult'),help=$('#help'),log=$('#log'),field=$('#question');
+ const history=[];let cloud=false,busy=false,remaining=5;
  $('#meters').oninput=updatePrice;
  function show(open){
   if(open)cancelTapGuide();
@@ -341,47 +339,9 @@ function wireSales(){
   const p=document.createElement('p');p.textContent=msg;if(mine)p.className='mine';log.append(p);log.scrollTop=log.scrollHeight;return p;
  }
  function status(){
-  $('#status').textContent=ready?'ИИ-подбор · Qwen':cloud&&remaining?'ИИ · Groq · осталось '+remaining+' из 5':'Быстрые ответы · демо';
-  $('#privacy').textContent=cloud&&!ready&&remaining?'Вопросы и отделка отправляются в Groq. Без контактов.':'Без отправки данных. Не вводите контакты.';
+  $('#status').textContent=cloud&&remaining?'ИИ · Groq · осталось '+remaining+' из 5':'Быстрые ответы · демо';
  }
  fetch('/api/consult').then(r=>r.json()).then(data=>{cloud=data.enabled===true;status()}).catch(()=>{});
- function stop(){
-  worker?.terminate();worker=null;ready=false;local.disabled=false;local.textContent='ИИ-подбор на устройстве · ≈ 0,6 ГБ';status();
- }
- local.onclick=()=>{
-  if(ready){pending?.('');pending=null;stop();return}
-  local.disabled=true;local.textContent='Загрузка модели…';
-  function generate(){
-   let pipe;
-   self.onmessage=async({data})=>{
-    try{
-     if(!pipe){
-      const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
-      env.allowLocalModels=false;env.backends.onnx.wasm.numThreads=1;
-      pipe=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q8',device:'wasm',progress_callback:p=>{
-       if(p.status==='progress'&&p.file.endsWith('.onnx'))postMessage({progress:Math.round(p.progress)});
-      }});
-      postMessage({ready:true});return;
-     }
-     const out=await pipe(data,{max_new_tokens:3,do_sample:false,return_full_text:false});
-     const value=out[0].generated_text;postMessage({reply:Array.isArray(value)?value.at(-1)?.content:value});
-    }catch{postMessage({failed:true})}
-   }
-  }
-  const url=URL.createObjectURL(new Blob(['('+generate.toString()+')()'],{type:'text/javascript'}));
-  function fail(){pending?.('');pending=null;stop();bubble('Локальный ИИ недоступен. Можно продолжить в режиме быстрых ответов.')}
-  try{
-   worker=new Worker(url,{type:'module'});worker.onerror=fail; const current=worker;setTimeout(()=>{if(worker===current&&!ready)fail()},240000);
-   worker.onmessage=({data})=>{
-    if(data.failed)return fail();
-
-    if(data.ready){history.length=0;ready=true;status();local.disabled=false;local.textContent='Отключить ИИ';bubble('Модель готова. Она подбирает ответы из справочника по кухням прямо на вашем устройстве.')}
-    else if(data.progress!=null)local.textContent='Загрузка · '+data.progress+'%';
-    else{pending?.(typeof data.reply==='string'?data.reply.trim():'');pending=null}
-   };
-   worker.postMessage(null);
-  }catch{fail()}finally{URL.revokeObjectURL(url)}
- };
  async function ask(input){
   input=input.trim();if(!input||busy)return;
   if(/@|(?:\d[\s()+-]*){7}/.test(input)){field.value='';bubble('Контакты укажите только в форме замера.');return}
@@ -392,22 +352,7 @@ function wireSales(){
   try{
    const exact=/цен|стоит|стоимость|сколько|метр|сэконом|дешев|замер|заяв|[0-9]\s*м|срок|гарант/i.test(input);
    if(exact){reply=answer(input)}
-   else if(ready){
-    attempt=true;
-    const category=await new Promise(resolve=>{
-     const timer=setTimeout(()=>{pending=null;stop();resolve('')},60000);
-     pending=t=>{clearTimeout(timer);resolve(t)};
-     worker.postMessage([{role:'system',content:'Классифицируй вопрос о кухне. Только одна цифра: 1 светлая маленькая кухня, 2 тёмный контраст, 3 уют и тепло, 4 уход, 5 выбор цвета, 6 техника, 7 экономия, 8 столешница, 9 как пользоваться, 0 другое.'},{role:'user',content:input}]);
-    });
-    const suggestions=['','светлее','контраст','уют','уход','цвет','техника','сэкономить','столешница','как работает'];
-    const topic=suggestions[Number(category?.match(/[0-9]/)?.[0])];
-    const direct=answer(input);
-    if(category){
-     const isStyle=/цвет|фасад|верх|палитр|выбрать|посовет|сочет/i.test(input);
-     const palette=isStyle&&['1','2','3'].includes(category)&&!/маленьк|небольш|контраст|уют/i.test(input);
-     reply=topic&&(direct.startsWith('Могу помочь')||palette)?answer(topic):direct;
-    }
-   }else if(cloud&&remaining){
+   else if(cloud&&remaining){
     attempt=true;
     const r=await fetch('/api/consult',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,config:cfg}),signal:AbortSignal.timeout(20000)});
     if(r.ok){reply=(await r.json()).reply;remaining--}else if(r.status===429)remaining=0;
